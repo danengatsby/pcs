@@ -115,14 +115,14 @@ Health endpoints (enterprise):
 - `GET /api/health/ready` - readiness probe (DB + runtime drain state)
 - `GET /api/health` - raport extins (runtime + build + dependinte)
 
-## Build + productie
+## Build local
 
 ```bash
 npm run build
 npm run start
 ```
 
-Local, serverul Node serveste fisierele frontend din `client/dist`. Deploy-ul de productie construieste fiecare frontend intr-un release imutabil din `.releases/client` si il selecteaza prin `CLIENT_DIST_PATH` numai la restartul PM2.
+Comenzile de mai sus sunt pentru dezvoltare sau staging. În producție, serverul Node servește fișierele frontend din release-urile imutabile de sub `/var/www/pcp-v2/.releases`; unitățile systemd selectează frontend-ul prin `CLIENT_DIST_PATH` și artefactele serverului prin `ExecStart`. Sursa și scripturile de deploy sunt în `/var/www/pcp`; folosește secțiunea „Deploy production (systemd)” de mai jos pentru a activa un release.
 Formularul de aderare si buildul nu necesita chei sau servicii CAPTCHA externe. Protectia locala pastreaza limitarea cererilor, campul-capcana `website`, validarea datelor si prevenirea inscrierilor duplicate.
 
 Hardening build output activ:
@@ -163,17 +163,15 @@ Metadata release/build (optional, recomandat in productie):
 - Config local Prometheus (docker compose): `monitoring/prometheus/prometheus.local.yml`.
 - Ghid setup productie: `monitoring/prometheus/README.md`.
 
-## PM2 (optional)
+## Deploy production (systemd)
 
 ```bash
+cd /var/www/pcp
+npm ci
 npm run deploy:production
 ```
 
-Procesul PM2 pentru acest repo este `pcs-server`.
-Aplicatia citeste configuratia din `server/.env`.
-Workerii PM2 separati sunt `pcs-email-outbox-worker` si `pcs-admin-audit-outbox-worker`.
-Pentru configurarea production folosește `server/.env.production.example`; scriptul de deploy ruleaza preflight-ul, construieste un release frontend nou si face restartul obligatoriu cu mediul actualizat.
-Host-ul de deploy trebuie sa aiba Chromium Playwright instalat; smoke-ul final deschide pagina reala si valideaza titlul si CTA-ul principal.
+Runtime-ul folosește unitățile `pcs-server.service`, `pcs-email-outbox-worker.service` și `pcs-admin-audit-outbox-worker.service` sub `/var/www/pcp-v2`. Configurația production este păstrată separat în `/var/www/pcp-v2/server/.env`. Scriptul verifică runtime-ul systemd înainte de migrare, apoi publică un release nou și repornește unitățile. Vezi [runbook-ul production](docs/runbook.production.md) pentru precondiții, verificări și rollback.
 
 E2E-ul full-stack pentru aderare verifica raspunsul `201`, inregistrarea din baza de test si absenta cererilor catre servicii externe de verificare. Necesita `TEST_DATABASE_URL` explicit.
 
@@ -198,4 +196,4 @@ Proceseaza batch-ul de email notifications din outbox (cu retry):
 npm run email:outbox-worker
 ```
 
-In productie, ruleaza periodic acest worker (cron/systemd/PM2 cron) pentru livrare continua a notificarilor email.
+În producție, livrarea continuă este asigurată de unitatea `pcs-email-outbox-worker.service`; pentru operare și restart folosește systemd conform runbook-ului.

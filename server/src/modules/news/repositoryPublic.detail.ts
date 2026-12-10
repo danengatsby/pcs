@@ -47,11 +47,20 @@ export async function readPublicNewsDetailById(id: number): Promise<NewsDetailRo
     where: {
       id,
       isDemo: false,
-      publicApprovedAt: { not: null },
-      publicApprovedBy: { not: null },
       OR: [
-        { status: "published" },
-        { status: "scheduled", publishedAt: { lte: now } },
+        {
+          AND: [
+            { publicApprovedAt: { not: null } },
+            { publicApprovedBy: { not: null } },
+            {
+              OR: [
+                { status: "published" },
+                { status: "scheduled", publishedAt: { lte: now } },
+              ],
+            },
+          ],
+        },
+        { autoPublishedAt: { not: null }, status: "published" },
       ],
     },
     select: {

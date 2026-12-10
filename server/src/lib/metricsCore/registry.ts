@@ -1,4 +1,4 @@
-import { CounterMetric, HistogramMetric } from "./primitives.js";
+import { CounterMetric, GaugeMetric, HistogramMetric } from "./primitives.js";
 import {
   isAuthFailureCode,
   normalizeMethod,
@@ -41,6 +41,9 @@ const emailFailuresMetric = new CounterMetric(
   "pcs_email_failures_total",
   "Total number of failed outgoing email notification attempts grouped by action."
 );
+const newsAutoImportRunsMetric = new CounterMetric("pcs_news_auto_import_runs_total", "Automatic pension news import runs grouped by source and result.");
+const newsAutoImportItemsMetric = new CounterMetric("pcs_news_auto_import_items_total", "Pension news items automatically published grouped by source.");
+const newsAutoImportLastSuccessMetric = new GaugeMetric("pcs_news_auto_import_last_success_timestamp_seconds", "Unix timestamp of the most recent successful automatic pension news import by source.");
 
 export function observeHttpRequestDuration(input: {
   method: string;
@@ -77,12 +80,22 @@ export function incrementEmailFailure(action: string): void {
   });
 }
 
+export function recordNewsAutoImport(input: { source: string; result: "success" | "failure"; published: number }): void {
+  const source = normalizeMetricAction(input.source);
+  newsAutoImportRunsMetric.increment({ source, result: input.result });
+  if (input.result === "success") newsAutoImportLastSuccessMetric.set({ source }, Date.now() / 1000);
+  if (input.published > 0) newsAutoImportItemsMetric.increment({ source }, input.published);
+}
+
 export function renderMetrics(): string {
   const sections = [
     httpRequestDurationMetric.render(),
     authFailuresMetric.render(),
     refreshFailuresMetric.render(),
     emailFailuresMetric.render(),
+    newsAutoImportRunsMetric.render(),
+    newsAutoImportItemsMetric.render(),
+    newsAutoImportLastSuccessMetric.render(),
   ];
 
   return `${sections.join("\n\n")}\n`;
@@ -93,6 +106,9 @@ export function resetMetricsForTests(): void {
   authFailuresMetric.reset();
   refreshFailuresMetric.reset();
   emailFailuresMetric.reset();
+  newsAutoImportRunsMetric.reset();
+  newsAutoImportItemsMetric.reset();
+  newsAutoImportLastSuccessMetric.reset();
 }
 
 export { isAuthFailureCode, normalizeRouteLabel };

@@ -110,9 +110,10 @@ export const openApiClients = {
     },
   },
   volunteers: {
-    createVolunteer({ volunteerSignupInput }: { volunteerSignupInput: components['schemas']['VolunteerSignupInput'] }) {
+    createVolunteer({ volunteerSignupInput, analyticsConsent }: { volunteerSignupInput: components['schemas']['VolunteerSignupInput']; analyticsConsent: 'accepted' | 'refused' }) {
       return client.POST('/volunteers', {
         body: volunteerSignupInput,
+        headers: { 'X-PCS-Analytics-Consent': analyticsConsent },
       })
     },
   },

@@ -9,6 +9,9 @@ client/dist
 .releases
 server/dist
 server/uploads
+# Backupuri locale de producție: pot conține secrete și date personale.
+production-backup/
+production-backups/
 coverage
 playwright-report
 test-results
@@ -16,3 +19,4 @@ artifacts
 xx
 monitoring/prometheus/secrets/pcs_metrics_bearer_token
 monitoring/grafana/secrets/grafana_admin_password
+server/src/generated

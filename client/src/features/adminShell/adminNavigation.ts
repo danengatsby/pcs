@@ -3,7 +3,9 @@ export const adminNavigationGroups = [
   { key: 'specialized', label: 'Responsabilități', description: 'Trezorerie și activitate parlamentară.' },
   { key: 'people', label: 'Oameni', description: 'De la primul contact la calitatea de membru.' },
   { key: 'operations', label: 'Organizare', description: 'Structuri teritoriale și activități în teren.' },
+  { key: 'editorial', label: 'Conținut', description: 'Știri și materiale publicate pe site.' },
   { key: 'governance', label: 'Guvernanță', description: 'Proceduri statutare, congrese și sesizări.' },
+  { key: 'insights', label: 'Audiență', description: 'Vizite publice înregistrate cu acord.' },
 ] as const
 
 export const adminNavigation = [
@@ -15,8 +17,11 @@ export const adminNavigation = [
   { key: 'organizations', group: 'operations', path: 'organizations', label: 'Organizații', description: 'Filiale, teritorii, mandate și obiective.', capability: 'organization.read', tasks: 'Obiective nefinalizate cu termen depășit sau marcate în risc.' },
   { key: 'mobilization', group: 'operations', path: 'mobilization', label: 'Mobilizare', description: 'Evenimente, campanii, participanți și rapoarte.', capability: 'mobilization.read', tasks: 'Participanți în așteptare, rapoarte de verificat sau sarcini cu termen depășit, la acțiuni deschise.' },
   { key: 'communications', group: 'operations', path: 'communications', label: 'Comunicare', description: 'Comunicări autorizate și verificarea destinatarilor eligibili.', capability: 'communication.preview', tasks: null },
+  { key: 'news', group: 'editorial', path: 'news', label: 'Știri', description: 'Redactează și publică știri cu surse și etichete.', capability: 'content.write', tasks: null },
   { key: 'congresses', group: 'governance', path: 'congresses', label: 'Congres', description: 'Calendar, delegați, cvorum și validare.', capability: 'congress.read', tasks: 'Congrese în pregătire, deschise sau închise care așteaptă validarea.' },
   { key: 'arbitration', group: 'governance', path: 'arbitration', label: 'Arbitraj', description: 'Sesizări confidențiale și termene de răspuns.', capability: 'arbitration.read', tasks: 'Dosare depuse, în procedură sau contestate, fără o soluție finală.' },
+  { key: 'privacyRequests', group: 'governance', path: 'privacy-requests', label: 'Solicitări GDPR', description: 'Identitate, termene, decizii și exporturi pentru drepturile persoanelor.', capability: 'privacy.requests', tasks: null },
+  { key: 'siteVisits', group: 'insights', path: 'site-visits', label: 'Vizite site', description: 'IP, pagini publice și înscrieri după acordul pentru statistici.', capability: 'site.visits.read', tasks: null },
 ] as const
 
 export type AdminAccess = {

@@ -50,21 +50,27 @@ const leadership = [
   },
 ]
 
-const heroAnswers = [
+const heroEvidence = [
   {
     question: 'Ce apără PCS?',
     answer: 'Demnitatea câștigată printr-o viață de muncă.',
     detail: 'Pensii care țin pasul cu realitatea, sănătate accesibilă și un cuvânt greu de spus în decizia publică.',
+    links: [{ label: 'Cine răspunde?', to: '/contact#conducere' }],
   },
   {
     question: 'Ce a făcut concret?',
     answer: 'A publicat un program cu ținte verificabile.',
     detail: 'Șapte obiective pentru 2034, priorități imediate, indicatori publici și raportare a progresului la fiecare șase luni.',
+    links: [
+      { label: 'Citește programul', to: '/documente/program-politic' },
+      { label: 'Vezi rezultatele raportate', to: '/news' },
+    ],
   },
   {
     question: 'Cum mă pot implica astăzi?',
     answer: 'Alegi pasul potrivit pentru tine.',
     detail: 'Citești programul, depui cererea de aderare sau intri în legătură cu organizația PCS din județul tău.',
+    links: [{ label: 'Verifică acțiunile deschise', to: '/mobilizare#actiuni' }],
   },
 ]
 
@@ -105,12 +111,17 @@ export function HomePage() {
           </aside>
         </div>
 
-        <div className="home-hero__answers" aria-label="PCS pe scurt">
-          {heroAnswers.map((item) => (
+        <div className="home-hero__answers" aria-label="Verifică informațiile publice">
+          {heroEvidence.map((item) => (
             <article key={item.question}>
               <span>{item.question}</span>
               <strong>{item.answer}</strong>
               <p>{item.detail}</p>
+              <div className="home-hero__answer-links">
+                {item.links.map((link) => (
+                  <Link className="text-link" key={link.label} to={link.to}>{link.label} →</Link>
+                ))}
+              </div>
             </article>
           ))}
         </div>
@@ -127,7 +138,7 @@ export function HomePage() {
         </div>
         <div>
           <strong>6 luni</strong>
-          <span>între rapoartele publice de progres</span>
+          <span>ritmul de raportare prevăzut în program</span>
         </div>
       </section>
 

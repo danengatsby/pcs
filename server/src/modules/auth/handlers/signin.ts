@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
+import { env } from "../../../lib/env.js";
 import { AppError } from "../../../lib/errors.js";
 import { verifyPassword } from "../../../lib/password.js";
 import { findUserForSignin } from "../repository.js";
@@ -35,7 +36,10 @@ export async function signinHandler(req: Request, res: Response, next: NextFunct
       next(new AppError(401, "INVALID_CREDENTIALS", "Utilizatorul sau parola sunt invalide."));
       return;
     }
-    const credentialId = isAdminRole(user.role) ? await verifyAdminSecondFactor(user, payload.mfaCode) : null;
+    // With AUTH_ADMIN_MFA_REQUIRED=false administrators sign in with the password alone.
+    const credentialId = isAdminRole(user.role) && env.authAdminMfaRequired
+      ? await verifyAdminSecondFactor(user, payload.mfaCode)
+      : null;
 
     await sendAuthenticatedSession(req, res, user, credentialId);
   } catch (error) {

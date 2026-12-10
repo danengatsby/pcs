@@ -7,11 +7,12 @@ import Fastify, {
 import fastifyCompress from "@fastify/compress";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { AppError, isDbError, isJsonParserError } from "./lib/errors.js";
 import { sendFastifyError } from "./lib/apiEnvelope.js";
-import { redactHeaders, redactQuery } from "./lib/logRedaction.js";
+import { redactHeaders, redactRequestUrl } from "./lib/logRedaction.js";
 import { appLogger } from "./lib/logger.js";
 import { incrementAuthFailure, isAuthFailureCode, observeHttpRequestDuration } from "./lib/metrics.js";
 import { env } from "./lib/env.js";
@@ -26,7 +27,9 @@ import {
 import { registerFastifyApiRoutes } from "./fastify/registerRoutes.js";
 import {
   buildManifestPageCspHeaderValue,
+  isStaticDocumentRequestPath,
   manifestPageFileName,
+  publicDocumentsDirName,
 } from "./appCore/publicPages.js";
 import {
   apiDocsAssetsPath,
@@ -39,6 +42,12 @@ import {
 import { openApiSpec } from "./lib/openapi-spec.js";
 import { maxMediaFileBytes } from "./modules/news/media.js";
 import { resolveClientDistPath } from "./lib/clientDist.js";
+import {
+  renderRobotsTxt,
+  renderSeoIndexHtml,
+  renderSitemapXml,
+  resolveSeoPage,
+} from "./lib/seoPages.js";
 
 const currentFile = fileURLToPath(import.meta.url);
 const currentDir = path.dirname(currentFile);
@@ -218,7 +227,7 @@ export async function createFastifyServer(
   });
 
   fastify.addHook("onSend", async (request, reply, payload) => {
-    if (readFastifyRequestPath(request) === `/${manifestPageFileName}`) {
+    if (isStaticDocumentRequestPath(readFastifyRequestPath(request))) {
       reply.header("Cache-Control", "no-store");
       reply.header("Content-Security-Policy", manifestPageCspHeader);
     }
@@ -230,7 +239,7 @@ export async function createFastifyServer(
     const req = request as FastifyRequestWithMeta;
     const startedAt = req.pcsRequestStartedAt ?? process.hrtime.bigint();
     const elapsedSeconds = Number(process.hrtime.bigint() - startedAt) / 1_000_000_000;
-    const routePath = readFastifyRequestPath(request);
+    const routePath = redactRequestUrl(request.routeOptions.url) ?? "unmatched";
 
     observeHttpRequestDuration({
       method: request.method,
@@ -245,12 +254,7 @@ export async function createFastifyServer(
         req: {
           id: request.id,
           method: request.method,
-          url: request.url,
-          query: redactQuery(request.query),
-          params: request.params,
-          headers: redactHeaders(request.headers as unknown as Record<string, unknown>),
-          remoteAddress: request.ip,
-          remotePort: request.raw.socket.remotePort,
+          url: routePath,
         },
         res: {
           statusCode: reply.statusCode,
@@ -375,7 +379,10 @@ export async function createFastifyServer(
       wildcard: false,
       decorateReply: true,
       setHeaders: (reply, filePath) => {
-        if (filePath.endsWith(`${path.sep}${manifestPageFileName}`)) {
+        if (
+          filePath.endsWith(`${path.sep}${manifestPageFileName}`) ||
+          (filePath.includes(`${path.sep}${publicDocumentsDirName}${path.sep}`) && filePath.endsWith(".html"))
+        ) {
           reply.header("Cache-Control", "no-store");
           reply.header("Content-Security-Policy", manifestPageCspHeader);
           return;
@@ -406,13 +413,33 @@ export async function createFastifyServer(
       return reply.code(404).type("text/plain; charset=utf-8").send("Not found");
     });
 
+    const readPublicOrigin = (request: FastifyRequest): string =>
+      env.publicBaseUrl || `${request.protocol}://${request.hostname}`;
+
+    fastify.get("/robots.txt", async (request, reply) => {
+      reply.header("Cache-Control", "public, max-age=3600");
+      return reply.type("text/plain; charset=utf-8").send(renderRobotsTxt(readPublicOrigin(request)));
+    });
+
+    fastify.get("/sitemap.xml", async (request, reply) => {
+      reply.header("Cache-Control", "public, max-age=3600");
+      return reply.type("application/xml; charset=utf-8").send(renderSitemapXml(readPublicOrigin(request)));
+    });
+
     fastify.get("/*", async (request, reply) => {
       const requestPath = readFastifyRequestPath(request);
       if (requestPath === "/api" || requestPath.startsWith("/api/")) {
         return reply.callNotFound();
       }
+      // Titlul, descrierea si Open Graph per pagina; rutele necunoscute raman SPA (pagina 404 din client),
+      // dar cu status HTTP 404, ca motoarele de cautare sa nu le indexeze.
+      const page = resolveSeoPage(requestPath);
+      const template = await readFile(path.join(clientDistPath, "index.html"), "utf8");
       reply.header("Cache-Control", "no-store");
-      return reply.sendFile("index.html", clientDistPath);
+      return reply
+        .code(page.status)
+        .type("text/html; charset=utf-8")
+        .send(renderSeoIndexHtml(template, page, readPublicOrigin(request)));
     });
   }
 

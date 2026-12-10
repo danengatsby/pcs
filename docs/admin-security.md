@@ -1,6 +1,8 @@
 # Acces administrativ
 
-Butonul **Intră direct ca administrator** deschide contul comun **Administrator public PCS**, fără parolă sau link, când serverul are `AUTH_PUBLIC_ADMIN_ENABLED=true`. Această configurare permite oricărui vizitator accesul administrativ și modificările acordate contului comun. A fost solicitată explicit de proprietarul site-ului pe 7 septembrie 2026.
+Butonul **Intră direct ca administrator** deschide contul comun **Administrator public PCS**, fără parolă sau link, când serverul are `AUTH_PUBLIC_ADMIN_ENABLED=true`. Această configurare permite oricărui vizitator accesul administrativ și modificările acordate contului comun. A fost solicitată explicit de proprietarul site-ului pe 7 septembrie 2026 și dezactivată la cererea acestuia pe 6 decembrie 2026 (`AUTH_PUBLIC_ADMIN_ENABLED=false`).
+
+Pagina de autentificare afișează butonul numai când `GET /api/auth/policy` raportează `publicAdminLogin.enabled: true`, adică numai când serverul acceptă efectiv intrarea publică. Cu valoarea `false`, butonul nu apare, iar endpointul răspunde `403 AUTH_PUBLIC_ADMIN_DISABLED`.
 
 Contul comun are identitatea tehnică `administrator-public@pcs.invalid`, creată la prima intrare, cu o parolă aleatorie care nu este distribuită. Nu se folosește identitatea unui administrator personal. Evenimentele de intrare sunt auditate ca `auth.admin_public_signin`, cu `authenticationMethod: public` și `sharedAccount: true`; nu reprezintă o verificare a identității sau a MFA. Fiecare browser primește propria sesiune, iar deconectarea unuia nu revocă sesiunile celorlalți vizitatori. Contul are permisiunile obișnuite ale rolului `PRESEDINTE`, cu acoperire națională.
 
@@ -8,7 +10,7 @@ Valoarea implicită a `AUTH_PUBLIC_ADMIN_ENABLED` este `false`. Dezactivarea ei 
 
 Autentificarea administrativă personală prin formular verifică în continuare parola și un cod TOTP din aplicația titularului. Butonul „Autentificare ca admin” folosește exclusiv datele introduse. Titularul poate primi și un link personal de acces direct emis de operator, descris mai jos. Vechea variabilă `AUTH_PUBLIC_ADMIN_EMAIL` nu este citită; nu există parole în variabilele frontend.
 
-Formularul cere MFA pentru `CONSILIER`, `SECRETAR`, `VICEPRESEDINTE` și `PRESEDINTE`, în toate mediile. Linkul direct este o metodă alternativă autorizată de operator pentru un cont deja activat, fără verificarea unui cod TOTP la utilizare. Conturile obișnuite păstrează autentificarea cu parolă. Parola singură nu permite înrolarea ori resetarea MFA prin API.
+Formularul cere MFA pentru rolurile administrative când `AUTH_ADMIN_MFA_REQUIRED=true` (implicit). Cu `false`, administratorii se autentifică numai cu parola, iar activarea contului nu cere configurarea unui autentificator. Linkul direct rămâne o metodă alternativă autorizată de operator pentru conturile cu MFA activ.
 
 ## Acces direct prin link personal
 
@@ -31,7 +33,7 @@ Auditul consemnează separat emiterea, operatorul, motivul și folosirea linkulu
 
 ## Activare simplă pentru titular
 
-Titularul primește un link personal: își alege parola, scanează codul QR cu aplicația de autentificare și introduce primul cod de șase cifre. Butonul „Activează și intră în cont” configurează accesul și deschide direct spațiul administrativ. Nu trebuie să folosească SSH sau să descarce fișiere de înrolare.
+Titularul primește un link personal și își alege parola. Când `AUTH_ADMIN_MFA_REQUIRED=true`, scanează codul QR și introduce primul cod de șase cifre; cu `false`, acest pas nu apare. Butonul „Activează și intră în cont” configurează accesul și deschide direct spațiul administrativ. Nu trebuie să folosească SSH sau să descarce fișiere de înrolare.
 
 Operatorul serverului emite linkul după confirmarea identității, pentru un cont administrativ existent care nu are încă MFA activ. Migrarea `041_admin_activation_invitations.sql` trebuie aplicată, iar `PUBLIC_BASE_URL` trebuie să fie originea HTTPS a site-ului în producție.
 
@@ -44,7 +46,7 @@ NODE_ENV=production node server/dist/scripts/adminSecurity.js invite \
 
 Numai operatorul folosește fișierul privat pentru a prelua linkul și a-l transmite titularului prin canalul verificat. Comanda nu trimite emailuri. Linkul este valabil 24 de ore și este consumat la activarea reușită. Reemiterea lui invalidează linkul anterior și eventualele chei pregătite în fișierele de transfer. Comanda refuză conturile cu MFA deja activ; recuperarea lor rămâne o procedură separată.
 
-Invitația conține o capabilitate aleatorie de 256 de biți, stocată numai ca hash în bază. Fragmentul linkului este eliminat din adresa browserului înainte de randare și telemetrie; nu este păstrat în stocarea browserului. API-ul primește capabilitatea în corpul cererii, cu redacție în loguri, iar răspunsurile de înrolare nu pot fi memorate în cache. Deschiderea linkului nu activează MFA și nu creează o sesiune. Activarea verifică parola aleasă și primul cod TOTP, consumă invitația într-o tranzacție și auditează operația nominală. Codurile incorecte folosesc blocarea MFA comună contului; există și o limită de cereri pe IP. Expirarea, resetarea MFA, schimbarea profilului și consumarea invitației împiedică reutilizarea ei.
+Invitația conține o capabilitate aleatorie de 256 de biți, stocată numai ca hash în bază. Fragmentul linkului este eliminat din adresa browserului înainte de randare și telemetrie; nu este păstrat în stocarea browserului. API-ul primește capabilitatea în corpul cererii, cu redacție în loguri, iar răspunsurile de înrolare nu pot fi memorate în cache. Deschiderea linkului nu activează contul și nu creează o sesiune. Activarea verifică parola aleasă și, când politica cere MFA, primul cod TOTP; când MFA este dezactivată, elimină credentialul MFA provizoriu. Invitația este consumată într-o tranzacție, iar operația este auditată. Codurile incorecte folosesc blocarea MFA comună contului; există și o limită de cereri pe IP. Expirarea, resetarea MFA, schimbarea profilului și consumarea invitației împiedică reutilizarea ei.
 
 ## Pregătirea release-ului
 
@@ -127,3 +129,7 @@ Instanța demo folosește `NODE_ENV=development`, o bază dedicată cu segmentul
 Generatorul `seedAdminDemo.js` este refuzat în producție chiar dacă este activat flagul. În test este acceptată numai baza explicită cu segmentul `test`/`testing`. Aceste verificări nu creează și nu publică automat o instanță demo.
 
 Registrul administrativ de pe site poate afișa separat membrii fictivi folosind `ADMIN_DEMO_DATABASE_URL`, o conexiune numai de citire la baza demo. Opțiunea nu permite însămânțarea bazei reale, nu creează sesiuni pentru conturile fictive și nu acordă drepturi de modificare. Vezi [afișarea membrilor fictivi](demo-members.md).
+
+## Al doilea factor (MFA) pentru administratori
+
+`AUTH_ADMIN_MFA_REQUIRED` (implicit `true`) controlează cerința TOTP la autentificare și la activarea inițială a administratorilor nominali. Cu `false`, administratorii setează o parolă la activare și se autentifică numai cu ea; sesiunile nu sunt legate de MFA (limita de opt ore nu se aplică). Tokenurile administrative rămân de cel mult 15 minute, cu refresh, revocare și limitarea încercărilor active. Pe serverul pcsen.online valoarea `false` a fost aleasă explicit de titular pe 6 decembrie 2026. Revenirea la `true` și repornirea API-ului reactivează cerința; administratorii noi vor configura MFA în timpul activării.

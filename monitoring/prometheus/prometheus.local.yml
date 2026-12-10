@@ -15,7 +15,7 @@ scrape_configs:
       credentials_file: /etc/prometheus/secrets/pcs_metrics_bearer_token
     static_configs:
       - targets:
-          - host.docker.internal:4000
+          - 127.0.0.1:4000
         labels:
           service: pcs-api
           environment: local

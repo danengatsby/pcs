@@ -3,9 +3,18 @@ import { appLogger } from "./logger.js";
 import { incrementEmailFailure } from "./metrics.js";
 import { enqueueNotificationEmail } from "./notificationOutbox.js";
 
+const registrationNotificationRecipient = "pensio53@gmail.com";
+
 type SignupNotificationInput = {
   fullName: string;
   email: string;
+};
+
+type PasswordResetNotificationInput = {
+  fullName: string;
+  email: string;
+  url: string;
+  expiresAt: string;
 };
 
 type VolunteerStatusNotificationInput = {
@@ -108,9 +117,42 @@ export async function sendSignupNotificationEmail(input: SignupNotificationInput
       "",
       "Contul tau pe platforma PCS a fost creat cu succes.",
       "Poti intra in platforma pentru a-ti completa profilul si a urmari noutatile.",
+      "Daca ai uitat parola, poti solicita un link unic de resetare aici: https://pcsen.online/auth/password-reset",
       "",
       "Multumim,",
       "Echipa PCS",
+    ].join("\n"),
+  });
+}
+
+export async function sendPasswordResetEmail(input: PasswordResetNotificationInput): Promise<void> {
+  await queueNotification("auth.password_reset_email", {
+    to: [input.email],
+    subject: "Link pentru resetarea parolei PCS",
+    text: [
+      `Salut, ${input.fullName}!`,
+      "",
+      "Am primit o cerere de resetare a parolei contului tău PCS.",
+      "Deschide linkul de mai jos pentru a alege o parolă nouă:",
+      input.url,
+      "",
+      `Linkul expiră la ${input.expiresAt} UTC și poate fi folosit o singură dată.`,
+      "Dacă nu ai solicitat resetarea, ignoră acest mesaj; parola nu se va schimba.",
+      "",
+      "Echipa PCS",
+    ].join("\n"),
+  });
+}
+
+export async function sendSignupAdminNotificationEmail(input: SignupNotificationInput): Promise<void> {
+  await queueNotification("auth.signup_admin_email", {
+    to: [registrationNotificationRecipient],
+    subject: "Cont PCS nou creat",
+    text: [
+      "S-a creat un cont nou pe platforma PCS.",
+      "",
+      `Nume complet: ${input.fullName}`,
+      `Email: ${input.email}`,
     ].join("\n"),
   });
 }
@@ -147,6 +189,35 @@ export async function sendVolunteerSignupNotificationEmail(
   });
 }
 
+export async function sendVolunteerSignupAdminNotificationEmail(
+  input: VolunteerSignupNotificationInput
+): Promise<void> {
+  await queueNotification("volunteer.signup_admin_email", {
+    to: [registrationNotificationRecipient],
+    subject: "Cerere nouă de aderare PCS",
+    text: buildVolunteerSignupAdminNotificationText(input),
+  });
+}
+
+export function buildVolunteerSignupAdminNotificationText(
+  input: VolunteerSignupNotificationInput
+): string {
+  return [
+    "A fost primită o cerere nouă de aderare PCS.",
+    "",
+    `Nume complet: ${input.fullName}`,
+    `Email: ${input.email}`,
+    `Telefon: ${input.phone.trim() || "-"}`,
+    `Județ: ${input.county}`,
+    `Localitate: ${input.locality}`,
+    `Competențe: ${input.skills.trim() || "-"}`,
+    `Motivație: ${input.motivation.trim() || "-"}`,
+    "",
+    "Parola nu este transmisă prin email. Utilizatorul poate solicita un link unic de resetare la:",
+    "https://pcsen.online/auth/password-reset",
+  ].join("\n");
+}
+
 export function buildVolunteerSignupNotificationText(
   input: VolunteerSignupNotificationInput
 ): string {
@@ -161,6 +232,7 @@ export function buildVolunteerSignupNotificationText(
     "Veti primi actualizari pe email privind validarea si pasii urmatori.",
     "",
     "Va puteti loga cu adresa de email folosita la inscriere si parola setata in formular.",
+    "Daca ai uitat parola, poti solicita un link unic de resetare aici: https://pcsen.online/auth/password-reset",
     `Email: ${input.email}`,
     "",
     "Datele inscrierii:",
@@ -177,7 +249,7 @@ export function buildVolunteerSignupNotificationText(
     "",
     "Multumim pentru interes,",
     "Echipa PCS-Partidul Conservator al Seniorilor",
-    "https://pcpens.online/index.html",
+    "https://pcsen.online/",
   ].join("\n");
 }
 

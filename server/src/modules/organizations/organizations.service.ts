@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../lib/errors.js";
 import type { AdminTerritoryScope } from "../../lib/adminAuthorization.js";
 import {

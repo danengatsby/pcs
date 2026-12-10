@@ -90,6 +90,12 @@
 .admin-register form, .admin-register label { display: grid; gap: 8px; }
 .admin-register form { gap: 16px; }
 .admin-register__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.news-admin__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+.news-admin__list { display: grid; gap: 0; list-style: none; margin: 0; padding: 0; }
+.news-admin__list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; border-top: 1px solid var(--border); }
+.news-admin__list li > span { display: grid; gap: 4px; }
+.news-admin__list small { color: var(--text); }
+.news-admin__list a { color: var(--text-h); font-size: 13px; }
 .admin-register__list { display: grid; gap: 16px; }
 .admin-register__record-header { margin-bottom: 18px; }
 .admin-register__record-header h2 { font-size: 20px; margin: 0 0 4px; }

@@ -1,7 +1,7 @@
 import { WebTracerProvider, BatchSpanProcessor } from "@opentelemetry/sdk-trace-web";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
-import { Resource } from "@opentelemetry/resources";
-import { SemanticResourceAttributes } from "@opentelemetry/semantic-conventions";
+import { defaultResource, resourceFromAttributes } from "@opentelemetry/resources";
+import { ATTR_SERVICE_NAME, ATTR_SERVICE_VERSION } from "@opentelemetry/semantic-conventions";
 import { registerInstrumentations } from "@opentelemetry/instrumentation";
 import { FetchInstrumentation } from "@opentelemetry/instrumentation-fetch";
 import { XMLHttpRequestInstrumentation } from "@opentelemetry/instrumentation-xml-http-request";
@@ -34,25 +34,23 @@ export function initClientTelemetry(): void {
   console.debug(`Initializing OpenTelemetry client with exporter: ${otelExporterUrl}`);
 
   // Create the resource
-  const resource = Resource.default().merge(
-    new Resource({
-      [SemanticResourceAttributes.SERVICE_NAME]: "pcs-client",
-      [SemanticResourceAttributes.SERVICE_VERSION]: "2.0.0",
+  const resource = defaultResource().merge(
+    resourceFromAttributes({
+      [ATTR_SERVICE_NAME]: "pcs-client",
+      [ATTR_SERVICE_VERSION]: "2.0.0",
       "client.type": "web",
     })
   );
 
-  // Create the tracer provider
-  const tracerProvider = new WebTracerProvider({
-    resource,
-  });
-
-  // Add OTLP HTTP exporter
+  // OTLP HTTP exporter; SDK 2.x takes span processors at construction time.
   const otlpExporter = new OTLPTraceExporter({
     url: otelExporterUrl,
   });
 
-  tracerProvider.addSpanProcessor(new BatchSpanProcessor(otlpExporter));
+  const tracerProvider = new WebTracerProvider({
+    resource,
+    spanProcessors: [new BatchSpanProcessor(otlpExporter)],
+  });
 
   // Register global tracer provider
   tracerProvider.register();

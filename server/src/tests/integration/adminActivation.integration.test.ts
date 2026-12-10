@@ -19,6 +19,10 @@ const oldPassword = "ParolaVeche#2026";
 const operator = "operator@example.test";
 const reason = "Activare nominală inițială verificată în test";
 const totp = (secret: string) => new TOTP({ secret: Secret.fromBase32(secret), digits: 6, period: 30 }).generate();
+function mfaSecret(preview: Awaited<ReturnType<typeof previewAdminActivation>>): string {
+  assert.ok(preview.requiresMfa);
+  return preview.secret;
+}
 async function invite(email: string): Promise<string> {
   let token = "";
   await issueAdminActivation({ email, operator, reason, deliver: async invitation => {
@@ -83,7 +87,7 @@ test('invitation expiry, renewal, role/profile changes and MFA reset fail closed
     const first = await previewAdminActivation(user.token);
     const next = await invite(user.email);
     await assert.rejects(previewAdminActivation(user.token), { code: 'AUTH_ACTIVATION_INVALID' });
-    assert.notEqual((await previewAdminActivation(next)).secret, first.secret);
+    assert.notEqual(mfaSecret(await previewAdminActivation(next)), mfaSecret(first));
     await query("UPDATE admin_activation_invitations SET expires_at=NOW()-INTERVAL '1 second' WHERE user_id=$1", [user.id]);
     await assert.rejects(previewAdminActivation(next), { code: 'AUTH_ACTIVATION_INVALID' });
     await assert.rejects(completeAdminActivation({ token: next, password, mfaCode: '123456' }), { code: 'AUTH_ACTIVATION_INVALID' });
@@ -105,7 +109,7 @@ test('five wrong codes lock activation without changing the password; concurrent
   const user = await fixture();
   try {
     const enrollment = await previewAdminActivation(user.token);
-    const valid = totp(enrollment.secret);
+    const valid = totp(mfaSecret(enrollment));
     const invalid = valid === '000000' ? '111111' : '000000';
     for (let i = 1; i <= 5; i++) {await assert.rejects(completeAdminActivation({ token: user.token, password, mfaCode: invalid }), { code: i === 5 ? 'AUTH_MFA_LOCKED' : 'AUTH_MFA_INVALID' });}
     await assert.rejects(completeAdminActivation({ token: user.token, password, mfaCode: valid }), { code: 'AUTH_MFA_LOCKED' });
@@ -114,7 +118,7 @@ test('five wrong codes lock activation without changing the password; concurrent
     assert.equal(credential.failed_attempts, 5);
     assert.equal(credential.enabled_at, null);
     await query("UPDATE admin_mfa_credentials SET locked_until=NOW()-INTERVAL '1 second' WHERE user_id=$1", [user.id]);
-    const results = await Promise.allSettled([1, 2].map(() => completeAdminActivation({ token: user.token, password, mfaCode: totp(enrollment.secret) })));
+    const results = await Promise.allSettled([1, 2].map(() => completeAdminActivation({ token: user.token, password, mfaCode: totp(mfaSecret(enrollment)) })));
     assert.equal(results.filter(result => result.status === 'fulfilled').length, 1);
     assert.equal(results.filter(result => result.status === 'rejected').length, 1);
     assert.equal((await query('SELECT 1 FROM admin_activation_invitations WHERE user_id=$1', [user.id])).rowCount, 0);
@@ -126,6 +130,6 @@ test('failed delivery rolls back credential rotation and preserves the previous 
   try {
     const previous = await previewAdminActivation(user.token);
     await assert.rejects(issueAdminActivation({ email: user.email, operator, reason, deliver: async () => { throw new Error('Delivery failed'); } }), /Delivery failed/);
-    assert.equal((await previewAdminActivation(user.token)).secret, previous.secret);
+    assert.equal(mfaSecret(await previewAdminActivation(user.token)), mfaSecret(previous));
   } finally { await cleanup(user); }
 });

@@ -1,5 +1,6 @@
 import { callOpenApiData, openApiClients } from '../../../lib/openapi'
 import type { components } from '../../../generated/openapi/schema'
+import { readSiteAnalyticsConsent } from '@lib/siteVisitAnalytics'
 
 export type SubmitJoinRequest = {
   fullName: string
@@ -20,6 +21,7 @@ export type SubmitJoinResponse = {
 export async function submitJoin(payload: SubmitJoinRequest): Promise<SubmitJoinResponse> {
   const res = await callOpenApiData(() => openApiClients.volunteers.createVolunteer({
     volunteerSignupInput: toVolunteerSignupInput(payload),
+    analyticsConsent: readSiteAnalyticsConsent() === 'accepted' ? 'accepted' : 'refused',
   }))
 
   if (!res.ok) {

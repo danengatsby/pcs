@@ -161,6 +161,9 @@ export function SiteHeader({ administrative = false }: { administrative?: boolea
           <Link className="nav-link nav-link--mobilize" to="/mobilizare" onClick={handleNavigation}>
             Implică-te
           </Link>
+          <Link className="nav-link" to="/contact" onClick={handleNavigation}>
+            Contact
+          </Link>
           <div className={`nav-dropdown${documentsOpen ? ' is-open' : ''}`} ref={documentsMenuRef}>
             <button
               className="nav-link nav-toggle"

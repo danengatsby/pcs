@@ -72,11 +72,14 @@ export async function checkInDelegateService(congressId: string, delegateId: str
 export async function castVoteService(congressId: string, input: CastVoteInput, access: AdminAccessContext) {
   await assertCongressScopeForCongress(congressId, access);
   const result = await castVote(congressId, access.actor.id, input);
-  if (!result) {
+  if (!result.ok) {
+    if (result.reason === "already_voted_office") {
+      throw new AppError(409, "CONGRESS_VOTE_ALREADY_CAST", "Ai votat deja pentru această funcție.");
+    }
     throw new AppError(409, "CONGRESS_VOTE_INVALID", "Nu ești delegat prezent sau candidatura nu este validată.");
   }
   await recordAdminAudit({ actor: access.actor, action: "congress.vote.cast", targetType: "congress_vote", targetId: congressId, details: { candidacyId: input.candidacyId, choiceRecorded: true } });
-  return result;
+  return { receipt: result.receipt };
 }
 
 export async function readCongressResultsService(congressId: string) {

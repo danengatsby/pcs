@@ -6,6 +6,8 @@ import { hasAdminAccess, type Role } from '@features/auth/types'
 import { mobilizationInterests } from '@features/mobilization/config'
 import { useMemberPortal } from '@features/memberPortal/hooks/useMemberPortal'
 import type { MemberConsentInput, MemberPortalAction } from '@features/memberPortal/types'
+import { usePrivacyRequests } from '../hooks/usePrivacyRequests'
+import type { PrivacyRequestType } from '../api/privacyRequests'
 
 function formatRoleLabel(role: Role): string {
   if (role === 'SUSTINATOR') return 'Susținător'
@@ -21,6 +23,30 @@ const membershipLabels: Record<string, string> = {
   active: 'Membru activ',
   suspended: 'Suspendat',
   terminated: 'Încetat',
+}
+
+const privacyRequestLabels: Record<PrivacyRequestType, string> = {
+  access: 'Acces și copie a datelor',
+  rectification: 'Rectificarea datelor',
+  erasure: 'Ștergerea datelor',
+  restriction: 'Restricționarea prelucrării',
+  portability: 'Portabilitatea datelor',
+  objection: 'Opoziție la prelucrare',
+  consent_withdrawal: 'Retragerea consimțământului',
+}
+
+const privacyStatusLabels: Record<string, string> = {
+  received: 'Înregistrată',
+  identity_check: 'Verificarea identității',
+  in_review: 'În analiză',
+  on_hold: 'Suspendată cu motiv',
+  fulfilled: 'Soluționată',
+  refused: 'Respinsă cu motiv',
+  withdrawn: 'Retrasă',
+}
+const privacyDeliveryLabels: Record<string, string> = {
+  secure_email: 'email securizat', authenticated_portal: 'portal autentificat', post: 'poștă',
+  in_person: 'predare personală', other: 'alt canal documentat',
 }
 
 function formatDate(value: string | null): string {
@@ -108,6 +134,10 @@ function ConsentPreferences({ initial, saving, onSave }: {
 export function UserProfilePage() {
   const { user } = useAuth()
   const { portal, loading, saving, error, respondEvent, reportTask, saveConsent } = useMemberPortal()
+  const privacy = usePrivacyRequests()
+  const [privacyType, setPrivacyType] = useState<PrivacyRequestType>('access')
+  const [privacyDetails, setPrivacyDetails] = useState('')
+  const [privacyStatus, setPrivacyStatus] = useState<string | null>(null)
 
   if (!user) return null
 
@@ -219,6 +249,48 @@ export function UserProfilePage() {
           <ConsentPreferences initial={{ ...portal.communication, consentVersion: 'portal-membru-v1' }} saving={saving} onSave={saveConsent} />
         </section>
       ) : null}
+
+      <section className="card member-portal__section">
+        <div>
+          <span className="hero-kicker">Protecția datelor</span>
+          <h2>Cereri GDPR</h2>
+          <p>Trimite o solicitare privind datele tale. O sesiune autentificată nu confirmă singură identitatea; accesul și orice modificare a datelor așteaptă verificarea unui responsabil.</p>
+        </div>
+        <form className="member-portal__consent" onSubmit={(event) => {
+          event.preventDefault()
+          setPrivacyStatus(null)
+          void privacy.create(privacyType, privacyDetails).then(() => { setPrivacyDetails(''); setPrivacyStatus('Solicitarea a fost înregistrată. Termenul de răspuns este afișat în listă.') }).catch(() => setPrivacyStatus('Solicitarea nu a putut fi trimisă.'))
+        }}>
+          <label className="field">
+            <span>Tipul solicitării</span>
+            <select value={privacyType} onChange={(event) => setPrivacyType(event.target.value as PrivacyRequestType)}>
+              {Object.entries(privacyRequestLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+          <label className="field"><span>Ce date sau înregistrare privește solicitarea? (opțional)</span><textarea rows={3} maxLength={1000} value={privacyDetails} onChange={(event) => setPrivacyDetails(event.target.value)} /><small>La rectificare, indică pe scurt câmpul și corectura cerută. Nu include acte sau informații sensibile suplimentare.</small></label>
+          <Button type="submit" variant="primary" loading={privacy.saving}>Înregistrează solicitarea</Button>
+          {privacyStatus ? <p role="status">{privacyStatus}</p> : null}
+          {privacy.error ? <p className="alert error">{privacy.error}</p> : null}
+        </form>
+        {privacy.loading ? <p>Se încarcă solicitările…</p> : privacy.requests.length ? (
+          <div className="member-portal__cards">
+            {privacy.requests.map((request) => (
+              <article className="card member-portal__action" key={request.id}>
+                <div className="member-portal__action-top">
+                  <div><span className="hero-kicker">{privacyRequestLabels[request.requestType]}</span><h3>Solicitare #{request.id}</h3></div>
+                  <span className="status-pill">{privacyStatusLabels[request.status] ?? request.status}</span>
+                </div>
+                <p>Identitate: {request.identityStatus === 'verified' ? 'confirmată manual' : 'în așteptarea verificării'} · Termen de răspuns: {formatDate(request.responseDueAt)}</p>
+                {request.requestDetails ? <p><strong>Detalii furnizate:</strong> {request.requestDetails}</p> : null}
+                {request.responseExtensionNotifiedAt && request.responseExtensionReason ? <p><strong>Prelungire notificată:</strong> {request.responseExtensionReason}</p> : null}
+                {request.responseSummary ? <p>{request.responseSummary}</p> : null}
+                {request.responseDeliveredAt ? <p>Răspuns transmis la {formatDate(request.responseDeliveredAt)} prin {privacyDeliveryLabels[request.responseDeliveryChannel ?? ''] ?? 'canal documentat'}.</p> : null}
+                {!['fulfilled', 'refused', 'withdrawn'].includes(request.status) ? <Button disabled={privacy.saving} onClick={() => { void privacy.withdraw(request.id).catch(() => setPrivacyStatus('Solicitarea nu a putut fi retrasă.')) }}>Retrage solicitarea</Button> : null}
+              </article>
+            ))}
+          </div>
+        ) : <p>Nu ai trimis încă solicitări.</p>}
+      </section>
 
       {adminAccess ? (
         <section className="card member-portal__section"><div className="hero-kicker">Acces administrativ</div><Link className="text-link" to="/admin">Deschide administrarea →</Link></section>

@@ -7,6 +7,33 @@ import {
 } from "./labels.js";
 import type { CounterSample, HistogramSample, MetricLabels } from "./types.js";
 
+export class GaugeMetric {
+  readonly #name: string;
+  readonly #help: string;
+  readonly #samples = new Map<string, { labels: MetricLabels; value: number }>();
+
+  constructor(name: string, help: string) {
+    this.#name = name;
+    this.#help = help;
+  }
+
+  set(labels: MetricLabels, value: number): void {
+    if (!Number.isFinite(value)) return;
+    const normalizedLabels = normalizeLabels(labels);
+    this.#samples.set(buildLabelsKey(normalizedLabels), { labels: normalizedLabels, value });
+  }
+
+  render(): string {
+    const lines = [`# HELP ${this.#name} ${escapeHelpText(this.#help)}`, `# TYPE ${this.#name} gauge`];
+    for (const [, sample] of [...this.#samples.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+      lines.push(buildSampleLine(this.#name, sample.labels, sample.value));
+    }
+    return lines.join("\n");
+  }
+
+  reset(): void { this.#samples.clear(); }
+}
+
 export class CounterMetric {
   readonly #name: string;
   readonly #help: string;

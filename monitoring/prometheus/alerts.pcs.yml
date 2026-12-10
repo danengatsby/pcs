@@ -1,4 +1,22 @@
 groups:
+  - name: pcs-news-auto-import
+    rules:
+      - alert: PcsPensionNewsFeedImportStale
+        expr: time() - pcs_news_auto_import_last_success_timestamp_seconds > 7200
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Automatic pension news import is stale"
+          description: "Feed {{ $labels.source }} has not imported successfully in over two hours."
+      - alert: PcsPensionNewsFeedImportMissing
+        expr: absent(pcs_news_auto_import_last_success_timestamp_seconds{source="cnpp"}) or absent(pcs_news_auto_import_last_success_timestamp_seconds{source="digi24"})
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Automatic pension news feed metrics are missing"
+          description: "The application has not reported successful imports for one or more pension news feeds."
   - name: pcs-api-recording
     interval: 1m
     rules:

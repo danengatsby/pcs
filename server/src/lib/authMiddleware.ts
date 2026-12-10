@@ -9,7 +9,7 @@ import { isTokenRevoked } from "./authTokenRevocation.js";
 import { AppError } from "./errors.js";
 import { prisma } from "./prisma.js";
 import { isAdminRole, isAdminSessionValid } from "./adminMfa.js";
-import { isPublicAdminUser } from "./adminPublicAccess.js";
+import { isAdminMfaExempt } from "./adminPublicAccess.js";
 import {
   buildAdminAccessContext,
   setAdminAccess,
@@ -125,7 +125,7 @@ export const requireAuth: RequestHandler = async (req, res, next) => {
       return;
     }
 
-    if (isAdminRole(user.role) && !isPublicAdminUser(user) && !await isAdminSessionValid(user.id, tokenPayload.adminSessionId)) {
+    if (isAdminRole(user.role) && !isAdminMfaExempt(user) && !await isAdminSessionValid(user.id, tokenPayload.adminSessionId)) {
       next(new AppError(401, "AUTH_MFA_SESSION_REQUIRED", "Autentifică-te din nou cu parola și codul din aplicația de autentificare."));
       return;
     }

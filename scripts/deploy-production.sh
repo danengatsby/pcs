@@ -1,13 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-cd "$(dirname "$0")/.."
-
-readonly clamav_container="pcs-clamav"
-readonly api_url="http://127.0.0.1:${PORT:-4000}"
-readonly repository_root="$(pwd -P)"
-readonly release_id="$(date -u +%Y%m%dT%H%M%SZ)-$$"
-readonly client_release_dir="$repository_root/.releases/client/$release_id"
+repo_root="$(cd "$(dirname "$0")/.." && pwd -P)"
+cd "$repo_root"
 
 log() {
   printf '[deploy] %s\n' "$1"
@@ -22,61 +17,122 @@ require_command() {
   command -v "$1" >/dev/null 2>&1 || fail "Comanda lipsă: $1"
 }
 
+production_root="$(printenv PCS_PRODUCTION_ROOT 2>/dev/null || true)"
+if [[ -z "$production_root" ]]; then production_root="/var/www/pcp-v2"; fi
+production_root="$(realpath -e "$production_root" 2>/dev/null)" || fail "Rădăcina production nu există."
+[[ "$production_root" != "$repo_root" ]] || fail "Sursa și rădăcina production trebuie să fie directoare distincte."
+[[ "$production_root" != *" "* ]] || fail "Calea production nu poate conține spații."
+
+release_id="$(date -u +%Y%m%dT%H%M%SZ)-$$"
+client_release_dir="$production_root/.releases/client/$release_id"
+server_release_dir="$production_root/.releases/server/$release_id"
+api_port="$(printenv PCS_PRODUCTION_PORT 2>/dev/null || true)"
+if [[ -z "$api_port" ]]; then
+  api_port="$(node - "$production_root/server/.env" <<'NODE'
+const fs = require("node:fs");
+const { parse } = require("dotenv");
+const values = parse(fs.readFileSync(process.argv[2], "utf8"));
+const port = values.PORT || "4000";
+if (!/^[0-9]{1,5}$/.test(port)) process.exit(2);
+process.stdout.write(port);
+NODE
+  )" || fail "Nu pot determina portul API din server/.env."
+fi
+[[ "$api_port" =~ ^[0-9]{1,5}$ ]] || fail "PCS_PRODUCTION_PORT trebuie să fie un port numeric."
+(( api_port > 0 && api_port <= 65535 )) || fail "Portul API este în afara intervalului permis."
+api_url="http://127.0.0.1:$api_port"
+dropin_name="zz-pcs-release.conf"
+
+for command_name in cmp cp curl date docker head id install ln mkdir node npm realpath sed seq sleep sudo systemctl tr; do
+  require_command "$command_name"
+done
+sudo -n true >/dev/null 2>&1 || fail "Deploy-ul systemd cere sudo fără prompt pentru systemctl și instalarea drop-in-urilor."
+[[ -f "$production_root/server/.env" ]] || fail "Lipsește configurația production din $production_root/server/.env."
+[[ -f "$production_root/docker-compose.yml" ]] || fail "Lipsește docker-compose.yml din rădăcina production."
+[[ -d "$production_root/node_modules" ]] || fail "Lipsesc dependențele runtime din rădăcina production."
+[[ -d "$production_root/server/node_modules" ]] || fail "Lipsesc dependențele workspace-ului server din rădăcina production."
+cmp -s "$repo_root/package-lock.json" "$production_root/package-lock.json" || \
+  fail "package-lock.json din workspace nu corespunde celui din rădăcina production."
+
+service_user="$(systemctl show pcs-server.service --property=User --value --no-pager)"
+current_user="$(id -un)"
+[[ -n "$service_user" && "$current_user" == "$service_user" ]] || \
+  fail "Rulează deploy-ul ca utilizatorul systemd al serviciului ($service_user), cu sudo configurat."
+
+assert_systemd_unit() {
+  local unit="$1"
+  local entrypoint="$2"
+  local load_state
+  local active_state
+  local working_directory
+  local exec_start
+  local executable_path
+  local release_root
+
+  load_state="$(systemctl show "$unit" --property=LoadState --value --no-pager)"
+  active_state="$(systemctl show "$unit" --property=ActiveState --value --no-pager)"
+  working_directory="$(systemctl show "$unit" --property=WorkingDirectory --value --no-pager)"
+  exec_start="$(systemctl show "$unit" --property=ExecStart --value --no-pager)"
+  executable_path="$(printf '%s\n' "$exec_start" | sed -nE 's/.*argv\[\]=[^ ]+ ([^ ;]+).*/\1/p')"
+  release_root="$production_root/.releases/server/"
+
+  [[ "$load_state" == "loaded" ]] || fail "$unit nu este încărcat în systemd."
+  [[ "$active_state" == "active" ]] || fail "$unit nu este activ."
+  [[ "$working_directory" == "$production_root" ]] || \
+    fail "$unit are WorkingDirectory diferit de $production_root."
+  [[ -n "$executable_path" && "$executable_path" == *"$release_root"* && "$executable_path" == *"$entrypoint" && -f "$executable_path" ]] || \
+    fail "$unit nu pornește un release server din $production_root/.releases."
+}
+
+assert_systemd_unit pcs-server.service "dist/index.js"
+assert_systemd_unit pcs-email-outbox-worker.service "dist/scripts/emailOutboxWorker.js"
+assert_systemd_unit pcs-admin-audit-outbox-worker.service "dist/scripts/adminAuditOutboxWorker.js"
+
 start_clamav() {
+  local container_state
+  if docker inspect pcs-clamav >/dev/null 2>&1; then
+    container_state="$(docker inspect --format '{{.State.Status}}' pcs-clamav)"
+    if [[ "$container_state" == "running" ]]; then
+      log "Refolosesc containerul ClamAV existent."
+      return
+    fi
+    if [[ "$container_state" == "created" || "$container_state" == "exited" ]]; then
+      log "Pornesc containerul ClamAV existent."
+      docker start pcs-clamav >/dev/null
+      return
+    fi
+    fail "Containerul pcs-clamav există, dar starea sa este $container_state."
+  fi
+
   if docker compose version >/dev/null 2>&1; then
-    log "Pornesc ClamAV prin Docker Compose v2."
-    docker compose --profile production up -d clamav
+    log "Pornesc ClamAV din compose-ul production."
+    docker compose --project-directory "$production_root" -f "$production_root/docker-compose.yml" --profile production up -d clamav
     return
   fi
 
   if command -v docker-compose >/dev/null 2>&1; then
-    log "Pornesc ClamAV prin docker-compose legacy."
-    docker-compose --profile production up -d clamav
+    log "Pornesc ClamAV din compose-ul production."
+    docker-compose -f "$production_root/docker-compose.yml" --profile production up -d clamav
     return
   fi
 
-  log "Compose nu este disponibil; pornesc containerul ClamAV direct."
-  if docker ps --format '{{.Names}}' | grep -qx "$clamav_container"; then
-    return
-  fi
-  if docker ps -a --format '{{.Names}}' | grep -qx "$clamav_container"; then
-    docker start "$clamav_container" >/dev/null
-    return
-  fi
-
-  docker run -d \
-    --name "$clamav_container" \
-    --restart unless-stopped \
-    -p 127.0.0.1:3310:3310 \
-    -v pcs_clamav_db:/var/lib/clamav \
-    --health-cmd='clamdscan --ping 1' \
-    --health-interval=30s \
-    --health-timeout=10s \
-    --health-retries=10 \
-    --health-start-period=60s \
-    clamav/clamav:stable >/dev/null
+  fail "Docker Compose este necesar pentru a porni ClamAV din rădăcina production."
 }
 
 wait_for_clamav() {
   log "Aștept ClamAV healthy."
   for attempt in $(seq 1 60); do
-    status=$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}running{{end}}' "$clamav_container" 2>/dev/null || true)
-    if [[ "$status" == "healthy" || "$status" == "running" ]]; then
-      return
-    fi
-    if [[ "$status" == "unhealthy" ]]; then
-      docker logs --tail 40 "$clamav_container" >&2 || true
-      fail "ClamAV este unhealthy."
-    fi
+    local status
+    status="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}running{{end}}' pcs-clamav 2>/dev/null || true)"
+    if [[ "$status" == "healthy" || "$status" == "running" ]]; then return; fi
+    if [[ "$status" == "unhealthy" ]]; then fail "ClamAV este unhealthy."; fi
     sleep 5
   done
-  docker logs --tail 40 "$clamav_container" >&2 || true
   fail "Timeout la pornirea ClamAV."
 }
 
 smoke_check() {
-  local path="$1"
-  curl --fail --silent --show-error --max-time 10 "$api_url$path" >/dev/null
+  curl --fail --silent --show-error --max-time 10 "$api_url$1" >/dev/null
 }
 
 extract_frontend_entry() {
@@ -85,7 +141,6 @@ extract_frontend_entry() {
 
 validate_client_release() {
   local entry_asset
-
   [[ -f "$client_release_dir/index.html" ]] || fail "Release-ul client nu conține index.html."
   entry_asset="$(extract_frontend_entry < "$client_release_dir/index.html")"
   [[ -n "$entry_asset" ]] || fail "index.html nu indică bundle-ul JavaScript principal."
@@ -99,126 +154,124 @@ smoke_check_frontend() {
   local missing_asset_result
   local missing_asset_status
   local missing_asset_content_type
+  local normalized_content_type
+  local normalized_missing_content_type
 
   frontend_html="$(curl --fail --silent --show-error --max-time 10 "$api_url/")"
   entry_asset="$(printf '%s' "$frontend_html" | extract_frontend_entry)"
   [[ -n "$entry_asset" ]] || fail "HTML-ul public nu indică bundle-ul JavaScript principal."
 
-  content_type="$(
-    curl --fail --silent --show-error --max-time 10 \
-      --output /dev/null \
-      --write-out '%{content_type}' \
-      "$api_url$entry_asset"
-  )"
-
-  [[ "${content_type,,}" == application/javascript* ]] || \
+  content_type="$(curl --fail --silent --show-error --max-time 10 --output /dev/null --write-out '%{content_type}' "$api_url$entry_asset")"
+  normalized_content_type="$(printf '%s' "$content_type" | tr '[:upper:]' '[:lower:]')"
+  [[ "$normalized_content_type" == application/javascript* ]] || \
     fail "Bundle-ul $entry_asset are Content-Type '$content_type', nu application/javascript."
 
-  missing_asset_result="$(
-    curl --silent --show-error --max-time 10 \
-      --output /dev/null \
-      --write-out '%{http_code} %{content_type}' \
-      "$api_url/assets/__pcs_missing_$release_id.js"
-  )"
+  missing_asset_result="$(curl --silent --show-error --max-time 10 --output /dev/null --write-out '%{http_code} %{content_type}' "$api_url/assets/__pcs_missing_$release_id.js")"
   read -r missing_asset_status missing_asset_content_type <<< "$missing_asset_result"
   [[ "$missing_asset_status" == "404" ]] || \
     fail "Un asset inexistent a răspuns cu HTTP $missing_asset_status, nu 404."
-  [[ "${missing_asset_content_type,,}" != text/html* ]] || \
+  normalized_missing_content_type="$(printf '%s' "$missing_asset_content_type" | tr '[:upper:]' '[:lower:]')"
+  [[ "$normalized_missing_content_type" != text/html* ]] || \
     fail "Un asset inexistent a primit eronat fallback-ul HTML al aplicației."
 }
 
 wait_for_api() {
   log "Aștept API ready."
   for attempt in $(seq 1 30); do
-    if smoke_check "/api/health/ready"; then
-      return
-    fi
+    if smoke_check "/api/health/ready"; then return; fi
     sleep 2
   done
-  fail "API-ul nu a devenit ready în timpul așteptat."
+  fail "API-ul systemd nu a devenit ready."
 }
 
-require_command docker
-require_command npm
-require_command curl
-require_command pm2
-
-[[ -f server/.env ]] || fail "Lipsește server/.env. Folosește server/.env.production.example ca model."
-
+log "Verific runtime-ul systemd existent, calea production și dependențele."
 log "Pornesc ClamAV."
 start_clamav
 wait_for_clamav
 
-log "Rulez preflight-ul production."
-npm run predeploy
+log "Rulez preflight-ul pe configurația production și unitățile systemd."
+PCS_PRODUCTION_ROOT="$production_root" FORCE_HTTPS_UPGRADE=1 \
+  npm run predeploy -- "$production_root/server/.env"
 
-log "Construiesc serverul."
+[[ ! -e "$server_release_dir" && ! -e "$client_release_dir" ]] || fail "Identificatorul release există deja."
+mkdir -p "$server_release_dir" "$client_release_dir"
+
+log "Construiesc serverul din workspace."
 npm run build --workspace server
+cp -a "$repo_root/server/dist" "$server_release_dir/dist"
+cp "$repo_root/server/package.json" "$server_release_dir/package.json"
+cp -a "$repo_root/server/sql" "$server_release_dir/sql"
+ln -s "$production_root/server/.env" "$server_release_dir/.env"
+ln -s "$production_root/server/node_modules" "$server_release_dir/node_modules"
 
-log "Construiesc clientul într-un release imutabil: $client_release_dir"
-mkdir -p "$client_release_dir"
+log "Construiesc clientul în release-ul production: $client_release_dir"
 npm run build:client:production -- --outDir "$client_release_dir" --emptyOutDir
 validate_client_release
 
-log "Aplic migrațiile DB."
-NODE_ENV=production node server/dist/scripts/migrateDb.js
-
-log "Verific fail-closed integritatea datelor de producție."
-NODE_ENV=production node server/dist/scripts/assertProductionDataIntegrity.js
-
-log "Reporneasc obligatoriu API-ul și workerii pe noul release."
-# PM2 retains pm_cwd/pm_exec_path when restarting an existing name from a
-# different source release. Recreate only PCS processes whose paths changed.
-mapfile -t moved_processes < <(node <<'JS'
-const { execFileSync } = require('node:child_process');
-const path = require('node:path');
-const config = require(path.join(process.cwd(), 'ecosystem.config.cjs'));
-const processes = JSON.parse(execFileSync('pm2', ['jlist'], { encoding: 'utf8' }));
-for (const app of config.apps) {
-  const existing = processes.find((item) => item.name === app.name);
-  if (existing && (existing.pm2_env.pm_cwd !== app.cwd || existing.pm2_env.pm_exec_path !== path.resolve(app.cwd, app.script))) {
-    console.log(app.name);
-  }
-}
-JS
+log "Aplic migrațiile din artefactul release."
+(
+  cd "$production_root"
+  NODE_ENV=production FORCE_HTTPS_UPGRADE=1 node "$server_release_dir/dist/scripts/migrateDb.js"
 )
-for process_name in "${moved_processes[@]}"; do
-  log "Mut procesul $process_name pe noul director de release."
-  pm2 delete "$process_name" >/dev/null
-done
 
-NEWS_MEDIA_CLAMAV_ENABLED=1 \
-NEWS_MEDIA_CLAMAV_MODE=clamd \
-NEWS_MEDIA_CLAMD_HOST=127.0.0.1 \
-NEWS_MEDIA_CLAMD_PORT=3310 \
-CLIENT_DIST_PATH="$client_release_dir" \
-NODE_ENV=production pm2 startOrRestart ecosystem.config.cjs --update-env
+log "Verific integritatea datelor production."
+(
+  cd "$production_root"
+  NODE_ENV=production FORCE_HTTPS_UPGRADE=1 node "$server_release_dir/dist/scripts/assertProductionDataIntegrity.js"
+)
 
-CLIENT_DIST_PATH="$client_release_dir" node <<'JS'
-const { execFileSync } = require('node:child_process');
-const path = require('node:path');
-const config = require(path.join(process.cwd(), 'ecosystem.config.cjs'));
-const processes = JSON.parse(execFileSync('pm2', ['jlist'], { encoding: 'utf8' }));
-for (const app of config.apps) {
-  const deployed = processes.find((item) => item.name === app.name);
-  if (!deployed || deployed.pm2_env.pm_cwd !== app.cwd
-    || deployed.pm2_env.pm_exec_path !== path.resolve(app.cwd, app.script)
-    || deployed.pm2_env.CLIENT_DIST_PATH !== process.env.CLIENT_DIST_PATH) {
-    throw new Error(`Procesul ${app.name} nu rulează artefactele release-ului cerut.`);
-  }
-}
-console.log('Căile API-ului și workerilor corespund release-ului cerut.');
-JS
+mkdir -p "$server_release_dir/systemd"
+cat > "$server_release_dir/systemd/pcs-server.conf" <<UNIT
+[Service]
+WorkingDirectory=$production_root
+Environment=NODE_ENV=production
+Environment=FORCE_HTTPS_UPGRADE=1
+Environment=APP_RELEASE=$release_id
+Environment=CLIENT_DIST_PATH=$client_release_dir
+ExecStart=
+ExecStart=/usr/local/bin/node $server_release_dir/dist/index.js
+UNIT
+cat > "$server_release_dir/systemd/pcs-email-outbox-worker.conf" <<UNIT
+[Service]
+WorkingDirectory=$production_root
+Environment=NODE_ENV=production
+Environment=APP_RELEASE=$release_id
+ExecStart=
+ExecStart=/usr/local/bin/node $server_release_dir/dist/scripts/emailOutboxWorker.js
+UNIT
+cat > "$server_release_dir/systemd/pcs-admin-audit-outbox-worker.conf" <<UNIT
+[Service]
+WorkingDirectory=$production_root
+Environment=NODE_ENV=production
+Environment=APP_RELEASE=$release_id
+ExecStart=
+ExecStart=/usr/local/bin/node $server_release_dir/dist/scripts/adminAuditOutboxWorker.js
+UNIT
 
-log "Rulez smoke checks."
+log "Activez release-ul prin drop-in-uri systemd."
+sudo install -D -m 0644 "$server_release_dir/systemd/pcs-server.conf" \
+  "/etc/systemd/system/pcs-server.service.d/$dropin_name"
+sudo install -D -m 0644 "$server_release_dir/systemd/pcs-email-outbox-worker.conf" \
+  "/etc/systemd/system/pcs-email-outbox-worker.service.d/$dropin_name"
+sudo install -D -m 0644 "$server_release_dir/systemd/pcs-admin-audit-outbox-worker.conf" \
+  "/etc/systemd/system/pcs-admin-audit-outbox-worker.service.d/$dropin_name"
+sudo systemctl daemon-reload
+
+log "Reporneasc workerii și API-ul prin systemd."
+sudo systemctl restart pcs-email-outbox-worker.service
+sudo systemctl restart pcs-admin-audit-outbox-worker.service
+sudo systemctl restart pcs-server.service
+
+assert_systemd_unit pcs-server.service "$server_release_dir/dist/index.js"
+assert_systemd_unit pcs-email-outbox-worker.service "$server_release_dir/dist/scripts/emailOutboxWorker.js"
+assert_systemd_unit pcs-admin-audit-outbox-worker.service "$server_release_dir/dist/scripts/adminAuditOutboxWorker.js"
+
+log "Rulez smoke checks pe API și frontend."
 wait_for_api
-for path in /api/health/live /api/health/ready /api-docs.json; do
-  smoke_check "$path"
-done
+for path in /api/health/live /api/health/ready /api-docs.json; do smoke_check "$path"; done
 smoke_check_frontend
 
-log "Rulez testul sintetic în browser pentru pagina publică."
+log "Rulez verificarea sintetică a interfeței publice."
 PCS_SMOKE_BASE_URL="$api_url" npm run test:synthetic:public
-pm2 save >/dev/null
 
-log "Deploy production finalizat cu release-ul client $release_id."
+log "Deploy production systemd finalizat: $release_id"

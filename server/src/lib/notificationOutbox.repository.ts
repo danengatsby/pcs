@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../generated/prisma/client.js";
 import { prisma } from "./prisma.js";
 import { withPrismaTransaction, type PrismaTx } from "./prismaTransaction.js";
 import { computeRetryDelaySeconds } from "./notificationOutbox.normalize.js";

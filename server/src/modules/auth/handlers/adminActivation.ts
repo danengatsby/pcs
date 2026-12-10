@@ -11,9 +11,14 @@ export async function previewAdminActivationHandler(req: Request, res: Response,
   try {
     const parsed = activationPreviewSchema.safeParse(req.body);
     if (!parsed.success) {throw new AppError(400, "PAYLOAD_INVALID", "Deschide linkul complet de activare primit de la administrator.");}
-    const { uri, ...enrollment } = await previewAdminActivation(parsed.data.token);
+    const enrollment = await previewAdminActivation(parsed.data.token);
+    if (!enrollment.requiresMfa) {
+      sendSuccess(res, enrollment);
+      return;
+    }
+    const { uri, ...details } = enrollment;
     const qrDataUrl = await QRCode.toDataURL(uri, { errorCorrectionLevel: "M", margin: 4, width: 320 });
-    sendSuccess(res, { ...enrollment, qrDataUrl });
+    sendSuccess(res, { ...details, qrDataUrl });
   } catch (error) { next(error); }
 }
 

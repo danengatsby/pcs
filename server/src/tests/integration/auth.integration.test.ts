@@ -164,16 +164,19 @@ test("signup should reject weak passwords", async () => {
   const email = buildTestEmail("auth-weak-password");
 
   try {
-    const response = await request(app)
-      .post("/api/auth/signup")
-      .send({
-        fullName: "Utilizator Slab",
-        email,
-        password: "parola123",
-      })
-      .expect(400);
+    // Policy: at least 6 characters with a letter and a digit.
+    for (const password of ["parolafaracifre", "abc12"]) {
+      const response = await request(app)
+        .post("/api/auth/signup")
+        .send({
+          fullName: "Utilizator Slab",
+          email,
+          password,
+        })
+        .expect(400);
 
-    assert.equal(response.body?.error?.code, "AUTH_SIGNUP_VALIDATION_FAILED");
+      assert.equal(response.body?.error?.code, "AUTH_SIGNUP_VALIDATION_FAILED");
+    }
   } finally {
     await deleteUserByEmail(email);
   }
@@ -255,6 +258,7 @@ test("auth policy endpoint should expose access/refresh TTL strategy", async () 
   assert.equal(response.body.error, null);
   assert.equal(response.body?.data?.tokenPolicy?.accessTokenTtlSeconds, env.authTokenTtlSeconds);
   assert.equal(response.body?.data?.tokenPolicy?.refreshToken?.enabled, env.authRefreshEnabled);
+  assert.equal(response.body?.data?.publicAdminLogin?.enabled, env.authPublicAdminEnabled);
 
   if (env.authRefreshEnabled) {
     assert.equal(response.body?.data?.tokenPolicy?.refreshToken?.ttlSeconds, env.authRefreshTtlSeconds);

@@ -13,6 +13,7 @@ import {
 } from "../modules/volunteers/types.js";
 import { packageVersion } from "./buildInfo.js";
 import { env } from "./env.js";
+import { minPasswordLength } from "./passwordPolicy.js";
 import { governanceAdminPaths } from "./openapi-admin-governance.js";
 import { administrativeRecordsPaths, administrativeRecordsSchemas } from "./openapi-admin-records.js";
 import { adminActivationPaths, adminActivationSchemas } from "./openapi-admin-activation.js";
@@ -1114,6 +1115,47 @@ export const openApiSpec = {
         },
       },
     },
+    "/auth/password-reset/request": {
+      post: {
+        tags: ["Authentication"],
+        summary: "Request a password reset link",
+        description: "Returns the same message whether or not the email belongs to an account.",
+        operationId: "requestPasswordReset",
+        requestBody: {
+          required: true,
+          content: { "application/json": { schema: { $ref: "#/components/schemas/AuthPasswordResetRequestInput" } } },
+        },
+        responses: {
+          "202": {
+            description: "A reset email will be sent if the account exists",
+            content: { "application/json": { schema: createSuccessResponseSchema({ $ref: "#/components/schemas/AuthMessageData" }) } },
+          },
+          "400": { description: "Invalid email", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiErrorResponse" } } } },
+          "429": { description: "Too many requests", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiErrorResponse" } } } },
+        },
+      },
+    },
+    "/auth/password-reset/complete": {
+      post: {
+        tags: ["Authentication"],
+        summary: "Complete password reset",
+        description: "Consumes a one-time email link, changes the password and revokes refresh/admin sessions.",
+        operationId: "completePasswordReset",
+        requestBody: {
+          required: true,
+          content: { "application/json": { schema: { $ref: "#/components/schemas/AuthPasswordResetCompleteInput" } } },
+        },
+        responses: {
+          "200": {
+            description: "Password changed",
+            content: { "application/json": { schema: createSuccessResponseSchema({ $ref: "#/components/schemas/AuthMessageData" }) } },
+          },
+          "400": { description: "Invalid payload", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiErrorResponse" } } } },
+          "403": { description: "Invalid or expired reset link", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiErrorResponse" } } } },
+          "429": { description: "Too many requests", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiErrorResponse" } } } },
+        },
+      },
+    },
     "/auth/refresh": {
       post: {
         tags: ["Authentication"],
@@ -1393,6 +1435,7 @@ export const openApiSpec = {
         summary: "Create volunteer",
         description: "Register as a new volunteer",
         operationId: "createVolunteer",
+        parameters: [{ name: "X-PCS-Analytics-Consent", in: "header", required: false, schema: { type: "string", enum: ["accepted", "refused"] }, description: "The visitor's explicit first-party analytics choice; only accepted sessions are linked to signup." }],
         requestBody: {
           required: true,
           content: {
@@ -1443,6 +1486,23 @@ export const openApiSpec = {
             },
           },
         },
+      },
+    },
+    "/site-visits": {
+      post: {
+        tags: ["Site Analytics"], operationId: "collectSiteVisit",
+        summary: "Record a public page visit after opt-in",
+        description: "Stores a first-party session visit for 15 days. Page paths omit query strings and fragments; location is country-only from a trusted proxy header.",
+        parameters: [{ name: "X-PCS-Analytics-Consent", in: "header", required: true, schema: { type: "string", enum: ["accepted"] } }],
+        requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/SiteVisitInput" } } } },
+        responses: { "200": { description: "Visit accepted or ignored", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiSuccessResponse" } } } }, "400": { description: "Invalid page path" }, "429": { description: "Rate limited" } },
+      },
+    },
+    "/site-visits/revoke": {
+      post: {
+        tags: ["Site Analytics"], operationId: "revokeSiteVisitConsent",
+        summary: "Revoke analytics consent and delete the current visit session",
+        responses: { "200": { description: "Current visit session deleted and analytics cookie cleared", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiSuccessResponse" } } } }, "429": { description: "Rate limited" } },
       },
     },
     "/volunteers/counties": {
@@ -1619,6 +1679,79 @@ export const openApiSpec = {
           "400": { description: "Invalid preferences" },
           "401": { description: "Unauthorized" },
         },
+      },
+    },
+    "/privacy/requests": {
+      get: {
+        tags: ["Privacy Rights"], operationId: "listOwnPrivacyRequests",
+        summary: "List GDPR rights requests belonging to the authenticated account",
+        security: [{ BearerAuth: [] }], parameters: [],
+        responses: { "200": { description: "Private data rights request statuses and deadlines", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiSuccessResponse" } } } }, "401": { description: "Unauthorized" } },
+      },
+      post: {
+        tags: ["Privacy Rights"], operationId: "createOwnPrivacyRequest",
+        summary: "Open a GDPR rights request for the authenticated account",
+        security: [{ BearerAuth: [] }], parameters: [],
+        requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/PrivacyRequestInput" } } } },
+        responses: { "201": { description: "Request created with identity pending; account session alone does not establish identity", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiSuccessResponse" } } } }, "400": { description: "Invalid request" }, "401": { description: "Unauthorized" }, "429": { description: "Rate limited" } },
+      },
+    },
+    "/privacy/requests/public": {
+      post: {
+        tags: ["Privacy Rights"], operationId: "createPublicPrivacyRequest",
+        summary: "Submit a minimal rights request for a person without an authenticated account",
+        description: "The request is rate limited, recorded with identity pending, and never returns or exports personal records.",
+        parameters: [],
+        requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/PublicPrivacyRequestInput" } } } },
+        responses: { "201": { description: "Request reference and initial response deadline", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiSuccessResponse" } } } }, "400": { description: "Invalid request" }, "429": { description: "Rate limited" } },
+      },
+    },
+    "/privacy/requests/{id}/withdraw": {
+      post: {
+        tags: ["Privacy Rights"], operationId: "withdrawOwnPrivacyRequest",
+        summary: "Withdraw an open GDPR rights request owned by the account",
+        security: [{ BearerAuth: [] }], parameters: [{ name: "id", in: "path", required: true, schema: positiveIntegerSchema }],
+        responses: { "200": { description: "Request withdrawn", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiSuccessResponse" } } } }, "401": { description: "Unauthorized" }, "404": { description: "Request not found" }, "409": { description: "Request already closed" } },
+      },
+    },
+    "/admin/privacy/requests": {
+      get: {
+        tags: ["Privacy Rights"], operationId: "listAdminPrivacyRequests",
+        summary: "List requests in the national, capability-restricted privacy queue",
+        security: [{ BearerAuth: [] }], parameters: [{ name: "status", in: "query", schema: { type: "string", enum: ["received", "identity_check", "in_review", "on_hold", "fulfilled", "refused", "withdrawn"] } }],
+        responses: { "200": { description: "Private request queue; every access is audited", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiSuccessResponse" } } } }, "401": { description: "Unauthorized" }, "403": { description: "Privacy request capability and national mandate required" } },
+      },
+      post: {
+        tags: ["Privacy Rights"], operationId: "createManualPrivacyRequest",
+        summary: "Record a request received outside the authenticated portal",
+        security: [{ BearerAuth: [] }], parameters: [],
+        requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/ManualPrivacyRequestInput" } } } },
+        responses: { "201": { description: "Request recorded with identity pending", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiSuccessResponse" } } } }, "400": { description: "Invalid request" }, "403": { description: "Privacy request capability and national mandate required" } },
+      },
+    },
+    "/admin/site-visits": {
+      get: {
+        tags: ["Site Analytics"], operationId: "listAdminSiteVisits",
+        summary: "List consented site visit sessions",
+        security: [{ BearerAuth: [] }],
+        responses: { "200": { description: "Audited, capability-restricted visit table; maximum 250 recent sessions", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiSuccessResponse" } } } }, "401": { description: "Unauthorized" }, "403": { description: "Site visit capability and national mandate required" } },
+      },
+    },
+    "/admin/privacy/requests/{id}": {
+      patch: {
+        tags: ["Privacy Rights"], operationId: "updateAdminPrivacyRequest",
+        summary: "Verify identity, set a hold, or record the outcome of a rights request",
+        security: [{ BearerAuth: [] }], parameters: [{ name: "id", in: "path", required: true, schema: positiveIntegerSchema }],
+        requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/PrivacyRequestUpdateInput" } } } },
+        responses: { "200": { description: "Request updated with audit event", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiSuccessResponse" } } } }, "400": { description: "Invalid update" }, "403": { description: "Privacy request capability and national mandate required" }, "404": { description: "Request not found" }, "409": { description: "Invalid transition or identity requirement not met" } },
+      },
+    },
+    "/admin/privacy/requests/{id}/access-export": {
+      get: {
+        tags: ["Privacy Rights"], operationId: "preparePrivacyAccessExport",
+        summary: "Prepare a verified access request export for manual review",
+        security: [{ BearerAuth: [] }], parameters: [{ name: "id", in: "path", required: true, schema: positiveIntegerSchema }],
+        responses: { "200": { description: "Sensitive JSON working package; human review and secure delivery required", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiSuccessResponse" } } } }, "403": { description: "Privacy request capability and national mandate required" }, "404": { description: "Request not found" }, "409": { description: "Request is not verified or under review" } },
       },
     },
     ...governanceAdminPaths,
@@ -3258,9 +3391,24 @@ export const openApiSpec = {
           password: {
             type: "string",
             format: "password",
-            minLength: 10,
+            minLength: minPasswordLength,
             maxLength: 128,
           },
+        },
+        additionalProperties: false,
+      },
+      AuthPasswordResetRequestInput: {
+        type: "object",
+        required: ["email"],
+        properties: { email: { type: "string", format: "email", maxLength: 180 } },
+        additionalProperties: false,
+      },
+      AuthPasswordResetCompleteInput: {
+        type: "object",
+        required: ["token", "password"],
+        properties: {
+          token: { type: "string", pattern: "^[A-Za-z0-9_-]{43}$" },
+          password: { type: "string", format: "password", minLength: minPasswordLength, maxLength: 128 },
         },
         additionalProperties: false,
       },
@@ -3335,10 +3483,21 @@ export const openApiSpec = {
       },
       AuthPolicyData: {
         type: "object",
-        required: ["tokenPolicy"],
+        required: ["tokenPolicy", "publicAdminLogin"],
         properties: {
           tokenPolicy: {
             $ref: "#/components/schemas/AuthTokenPolicy",
+          },
+          publicAdminLogin: {
+            type: "object",
+            required: ["enabled"],
+            properties: {
+              enabled: {
+                type: "boolean",
+                description: "True when POST /auth/admin-public-login accepts the shared public administrator (AUTH_PUBLIC_ADMIN_ENABLED).",
+              },
+            },
+            additionalProperties: false,
           },
         },
         additionalProperties: false,
@@ -3490,7 +3649,7 @@ export const openApiSpec = {
           password: {
             type: "string",
             format: "password",
-            minLength: 10,
+            minLength: minPasswordLength,
             maxLength: 128,
           },
           phone: {
@@ -3642,6 +3801,61 @@ export const openApiSpec = {
             items: { type: "string", enum: ["pensii", "sanatate", "servicii_locale", "combaterea_izolarii", "comunicare", "organizare"] },
           },
           consentVersion: { type: "string", enum: ["portal-membru-v1"], default: "portal-membru-v1" },
+        },
+        additionalProperties: false,
+      },
+      PrivacyRequestType: {
+        type: "string",
+        enum: ["access", "rectification", "erasure", "restriction", "portability", "objection", "consent_withdrawal"],
+      },
+      SiteVisitInput: {
+        type: "object", required: ["pagePath", "consentVersion"],
+        properties: {
+          pagePath: { type: "string", minLength: 1, maxLength: 180, description: "Public pathname only; no query or fragment." },
+          consentVersion: { type: "integer", enum: [1] },
+        },
+        additionalProperties: false,
+      },
+      PrivacyRequestInput: {
+        type: "object", required: ["requestType"],
+        properties: {
+          requestType: { $ref: "#/components/schemas/PrivacyRequestType" },
+          requestDetails: { type: "string", maxLength: 1000, default: "" },
+        },
+        additionalProperties: false,
+      },
+      ManualPrivacyRequestInput: {
+        type: "object", required: ["subjectName", "subjectEmail", "requestType"],
+        properties: {
+          subjectName: { type: "string", minLength: 2, maxLength: 160 },
+          subjectEmail: { type: "string", format: "email", maxLength: 180 },
+          requestType: { $ref: "#/components/schemas/PrivacyRequestType" },
+          requestDetails: { type: "string", maxLength: 1000, default: "" },
+        },
+        additionalProperties: false,
+      },
+      PublicPrivacyRequestInput: {
+        type: "object", required: ["subjectName", "subjectEmail", "requestType"],
+        properties: {
+          subjectName: { type: "string", minLength: 2, maxLength: 160 },
+          subjectEmail: { type: "string", format: "email", maxLength: 180 },
+          requestType: { $ref: "#/components/schemas/PrivacyRequestType" },
+          requestDetails: { type: "string", maxLength: 1000, default: "" },
+        },
+        additionalProperties: false,
+      },
+      PrivacyRequestUpdateInput: {
+        type: "object", minProperties: 1,
+        properties: {
+          identityVerified: { type: "boolean" },
+          status: { type: "string", enum: ["identity_check", "in_review", "on_hold", "fulfilled", "refused"] },
+          holdReason: { type: "string", maxLength: 500 },
+          handlingSummary: { type: "string", minLength: 5, maxLength: 1500 },
+          responseSummary: { type: "string", maxLength: 1000 },
+          responseDelivered: { type: "boolean" },
+          responseDeliveryChannel: { type: "string", enum: ["secure_email", "authenticated_portal", "post", "in_person", "other"] },
+          extendResponseDeadline: { type: "boolean" },
+          extensionReason: { type: "string", minLength: 5, maxLength: 500 },
         },
         additionalProperties: false,
       },
@@ -4900,12 +5114,16 @@ export const openApiSpec = {
       description: "Administrative audit log viewing",
     },
     {
+      name: "Privacy Rights",
+      description: "Authenticated and audited intake, verification, review and export preparation for data subject requests",
+    },
+    {
       name: "Meta",
       description: "Metadata and reference data endpoints",
     },
   ],
   externalDocs: {
     description: "PCS Platform Documentation",
-    url: "https://pcpens.online",
+    url: "https://pcsen.online",
   },
 };

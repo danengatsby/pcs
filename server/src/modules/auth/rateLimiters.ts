@@ -58,6 +58,36 @@ export const signinAccountRateLimiter = createRateLimiter({
   },
 });
 
+export const passwordResetRequestRateLimiter = createRateLimiter({
+  scope: "auth-password-reset-request-ip",
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  errorCode: "AUTH_RATE_LIMITED",
+  errorMessage: "Prea multe cereri de resetare. Încearcă din nou peste 15 minute.",
+  keyGenerator: (req) => readClientIp(req),
+});
+
+export const passwordResetAccountRateLimiter = createRateLimiter({
+  scope: "auth-password-reset-account",
+  windowMs: 60 * 60 * 1000,
+  max: 3,
+  errorCode: "AUTH_RATE_LIMITED",
+  errorMessage: "Au fost solicitate prea multe linkuri pentru această adresă. Încearcă mai târziu.",
+  keyGenerator: (req) => {
+    const email = readBodyEmail(req);
+    return email ? hashRateLimitEmail(email) : readClientIp(req);
+  },
+});
+
+export const passwordResetCompleteRateLimiter = createRateLimiter({
+  scope: "auth-password-reset-complete",
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  errorCode: "AUTH_RATE_LIMITED",
+  errorMessage: "Prea multe încercări de schimbare a parolei. Încearcă din nou peste 15 minute.",
+  keyGenerator: (req) => readClientIp(req),
+});
+
 export const refreshRateLimiter = createRateLimiter({
   scope: "auth-refresh",
   windowMs: env.authRateLimitWindowMs,

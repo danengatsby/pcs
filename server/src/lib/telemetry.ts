@@ -1,13 +1,8 @@
 import { NodeSDK } from "@opentelemetry/sdk-node";
 import { getNodeAutoInstrumentations } from "@opentelemetry/auto-instrumentations-node";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
-import { ExpressInstrumentation } from "@opentelemetry/instrumentation-express";
-import { FastifyInstrumentation } from "@opentelemetry/instrumentation-fastify";
-import { HttpInstrumentation } from "@opentelemetry/instrumentation-http";
-import { PgInstrumentation } from "@opentelemetry/instrumentation-pg";
-import { RedisInstrumentation } from "@opentelemetry/instrumentation-redis";
-import { Resource } from "@opentelemetry/resources";
-import { SemanticResourceAttributes } from "@opentelemetry/semantic-conventions";
+import { defaultResource, resourceFromAttributes } from "@opentelemetry/resources";
+import { ATTR_SERVICE_NAME, ATTR_SERVICE_VERSION } from "@opentelemetry/semantic-conventions";
 import type { Span } from "@opentelemetry/api";
 import { env } from "./env.js";
 import { appLogger } from "./logger.js";
@@ -39,10 +34,10 @@ export function initTelemetry(): void {
 
   appLogger.info(`Initializing OpenTelemetry with exporter: ${otelExporterUrl}`);
 
-  const resource = Resource.default().merge(
-    new Resource({
-      [SemanticResourceAttributes.SERVICE_NAME]: "pcs-server",
-      [SemanticResourceAttributes.SERVICE_VERSION]: "2.0.0",
+  const resource = defaultResource().merge(
+    resourceFromAttributes({
+      [ATTR_SERVICE_NAME]: "pcs-server",
+      [ATTR_SERVICE_VERSION]: "2.0.0",
       environment: env.nodeEnv,
     })
   );
@@ -65,9 +60,8 @@ export function initTelemetry(): void {
             }
           },
         },
-        "@opentelemetry/instrumentation-fastify": {
-          enabled: true,
-        },
+        // Fastify routes are traced through the HTTP instrumentation: the standalone
+        // fastify instrumentation was retired from the OpenTelemetry contrib packages.
         "@opentelemetry/instrumentation-http": {
           enabled: true,
         },
@@ -87,11 +81,8 @@ export function initTelemetry(): void {
           },
         },
       }),
-      new ExpressInstrumentation(),
-      new FastifyInstrumentation(),
-      new HttpInstrumentation(),
-      new PgInstrumentation(),
-      new RedisInstrumentation(),
+      // The auto-instrumentations above already cover express, fastify, http, pg and
+      // redis; registering them again would patch each module twice.
     ],
   });
 

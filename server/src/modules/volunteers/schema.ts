@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { strongPasswordMessage, strongPasswordPattern } from "../../lib/passwordPolicy.js";
+import { minPasswordLength, strongPasswordMessage, strongPasswordPattern } from "../../lib/passwordPolicy.js";
 import { resolveCountyName } from "./counties.js";
 import {
   volunteerContactChannelValues,
@@ -57,7 +57,7 @@ const legacyBulkIdsSchema = z.object({
 export const volunteerSchema = z.object({
   fullName: z.string().trim().min(2).max(160),
   email: z.string().trim().email().max(180),
-  password: z.string().min(10, strongPasswordMessage).max(128).regex(strongPasswordPattern, strongPasswordMessage),
+  password: z.string().min(minPasswordLength, strongPasswordMessage).max(128).regex(strongPasswordPattern, strongPasswordMessage),
   phone: z.string().trim().max(40).optional().default(""),
   county: z.string().trim().min(2).max(120).transform((value, ctx) => {
     const resolved = resolveCountyName(value);

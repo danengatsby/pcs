@@ -50,6 +50,11 @@ export function registerClientSpaFallback(app: express.Express, clientDistPath: 
     return;
   }
 
+  app.get("/index.html", (_req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.redirect(301, "/");
+  });
+
   app.use(
     express.static(clientDistPath, {
       setHeaders: (res, filePath) => {

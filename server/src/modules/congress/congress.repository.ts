@@ -83,20 +83,43 @@ export async function checkInDelegate(congressId: string, delegateId: string) {
   return result.rowCount === 1;
 }
 
-export async function castVote(congressId: string, userId: string, input: CastVoteInput) {
+export type CastVoteResult =
+  | { ok: true; receipt: string }
+  | { ok: false; reason: "not_delegate" | "invalid_candidacy" | "already_voted_office" };
+
+// One ballot per delegate per office. congress_delegate_ballots records only that the
+// delegate voted for an office; congress_votes stays unlinked from the delegate.
+export async function castVote(congressId: string, userId: string, input: CastVoteInput): Promise<CastVoteResult> {
   return withTransaction(async (client) => {
-    const delegate = await client.query("SELECT d.id FROM congress_delegates d JOIN congresses g ON g.id = d.congress_id WHERE d.congress_id = $1 AND g.status = 'open' AND d.user_id = $2 AND d.eligibility_status = 'eligible' AND d.checked_in_at IS NOT NULL AND d.voted_at IS NULL FOR UPDATE", [congressId, userId]);
-    if (delegate.rowCount !== 1) {
-      return null;
+    // The delegate row lock serializes concurrent ballots of the same delegate.
+    const delegate = await client.query<{ id: string; voted_at: Date | null; ballots: number }>(`SELECT d.id, d.voted_at,
+        (SELECT COUNT(*)::int FROM congress_delegate_ballots b WHERE b.delegate_id = d.id) AS ballots
+      FROM congress_delegates d JOIN congresses g ON g.id = d.congress_id
+      WHERE d.congress_id = $1 AND g.status = 'open' AND d.user_id = $2 AND d.eligibility_status = 'eligible' AND d.checked_in_at IS NOT NULL
+      FOR UPDATE OF d`, [congressId, userId]);
+    const row = delegate.rows[0];
+    if (!row) {
+      return { ok: false, reason: "not_delegate" };
     }
-    const candidacy = await client.query("SELECT office FROM congress_candidacies WHERE id = $1 AND congress_id = $2 AND status = 'validated'", [input.candidacyId, congressId]);
-    if (candidacy.rowCount !== 1) {
-      return null;
+    // A ballot cast before per-office tracking existed left voted_at without any office
+    // record; that delegate already used the single congress-wide vote of the old rule.
+    if (row.voted_at && row.ballots === 0) {
+      return { ok: false, reason: "already_voted_office" };
+    }
+    const candidacy = await client.query<{ office: string }>("SELECT office FROM congress_candidacies WHERE id = $1 AND congress_id = $2 AND status = 'validated'", [input.candidacyId, congressId]);
+    const office = candidacy.rows[0]?.office;
+    if (!office) {
+      return { ok: false, reason: "invalid_candidacy" };
+    }
+    const ballot = await client.query("INSERT INTO congress_delegate_ballots (congress_id, delegate_id, office) VALUES ($1, $2, $3) ON CONFLICT (delegate_id, office) DO NOTHING", [congressId, row.id, office]);
+    if (ballot.rowCount !== 1) {
+      return { ok: false, reason: "already_voted_office" };
     }
     const ballotHash = createHash("sha256").update(randomUUID()).digest("hex");
-    await client.query("INSERT INTO congress_votes (congress_id, candidacy_id, office, choice, ballot_hash) VALUES ($1, $2, $3, $4, $5)", [congressId, input.candidacyId, candidacy.rows[0].office, input.choice, ballotHash]);
-    await client.query("UPDATE congress_delegates SET voted_at = NOW() WHERE id = $1", [delegate.rows[0].id]);
-    return { receipt: ballotHash };
+    await client.query("INSERT INTO congress_votes (congress_id, candidacy_id, office, choice, ballot_hash) VALUES ($1, $2, $3, $4, $5)", [congressId, input.candidacyId, office, input.choice, ballotHash]);
+    // voted_at keeps meaning "participated in the vote"; it records the first ballot.
+    await client.query("UPDATE congress_delegates SET voted_at = COALESCE(voted_at, NOW()) WHERE id = $1", [row.id]);
+    return { ok: true, receipt: ballotHash };
   });
 }
 

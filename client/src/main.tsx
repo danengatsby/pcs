@@ -1,10 +1,12 @@
 // Initialize telemetry early
 import { captureAdminActivationToken } from './lib/adminActivationToken'
 import { captureAdminDirectLoginToken } from './lib/adminDirectLogin'
+import { capturePasswordResetToken } from './lib/passwordResetToken'
 captureAdminActivationToken()
 captureAdminDirectLoginToken()
+capturePasswordResetToken()
 import { initClientTelemetry } from './lib/telemetry'
-if (!['/auth/activate', '/auth/direct', '/auth/signin'].includes(window.location.pathname)) initClientTelemetry()
+if (!['/auth/activate', '/auth/direct', '/auth/signin', '/auth/password-reset', '/auth/password-reset/complete'].includes(window.location.pathname)) initClientTelemetry()
 
 import React from 'react'
 import ReactDOM from 'react-dom/client'

@@ -17,7 +17,7 @@ export const reasonSchema = z.string().trim().min(10).max(2000);
 export const requestHash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 export const conflict = () => new AppError(409, "ADMIN_RECORD_CONFLICT", "Înregistrarea a fost modificată sau operația nu este permisă în starea curentă. Reîncarcă registrul.");
 
-export function parseRecord<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, input: unknown): T {
+export function parseRecord<T>(schema: z.ZodType<T>, input: unknown): T {
   const result = schema.safeParse(input);
   if (!result.success) { throw new AppError(400, "ADMIN_RECORD_INVALID", result.error.issues[0]?.message ?? "Date invalide."); }
   return result.data;

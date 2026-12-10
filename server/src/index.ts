@@ -13,6 +13,8 @@ import { closePrisma } from "./lib/prisma.js";
 import { closeRedisClient, ensureRedisConnected } from "./lib/redisClient.js";
 import { setRuntimeDraining } from "./lib/runtimeState.js";
 import { assertNoDemoDataInProduction } from "./lib/productionDataIntegrity.js";
+import { startNewsAutoImportWorker, stopNewsAutoImportWorker } from "./lib/newsAutoImportWorker.js";
+import { startSiteVisitRetentionWorker, stopSiteVisitRetentionWorker } from "./lib/siteVisitRetentionWorker.js";
 
 let shutdownStarted = false;
 let forcedExitTimer: ReturnType<typeof setTimeout> | null = null;
@@ -28,6 +30,8 @@ function clearForcedExitTimer(): void {
 }
 
 async function closeResourcesAndExit(code: number): Promise<void> {
+  stopNewsAutoImportWorker();
+  stopSiteVisitRetentionWorker();
   const results = await Promise.allSettled([
     closePool(),
     closePrisma(),
@@ -110,6 +114,8 @@ async function bootstrap(): Promise<void> {
 
   const fastify = await createFastifyServer();
   await fastify.listen({ port: env.port, host: env.bindHost });
+  startNewsAutoImportWorker();
+  startSiteVisitRetentionWorker();
 
   fastify.server.on("error", (error) => {
     appLogger.fatal({ err: error }, "Server error fatal.");

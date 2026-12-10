@@ -1,4 +1,4 @@
-import { Prisma, type TreasuryEntry } from "@prisma/client";
+import { Prisma, type TreasuryEntry } from "../../generated/prisma/client.js";
 import { prisma } from "../../lib/prisma.js";
 import { recordAdminAudit } from "../../lib/adminAudit.js";
 import type { AdminAccessContext } from "../../lib/adminAuthorization.js";

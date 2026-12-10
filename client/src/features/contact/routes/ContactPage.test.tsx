@@ -53,7 +53,7 @@ describe('ContactPage', () => {
     expect(screen.getByText('Contact oficial PCS')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Suntem aici pentru dialog, nu doar pentru înscrieri.' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Contactează sediul central' })).toBeInTheDocument()
-    expect(screen.getByText('Șos. Bucium nr. 23, Iași, județul Iași')).toBeInTheDocument()
+    expect(screen.getByText('Blv. Poitiers nr.2, Iași, județul Iași')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Responsabili pe tipuri de solicitări' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Vrei să intri în echipă?' })).toBeInTheDocument()
   })

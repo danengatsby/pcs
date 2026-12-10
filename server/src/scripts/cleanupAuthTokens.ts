@@ -49,7 +49,7 @@ async function main(): Promise<void> {
   const batchLimit = readPositiveIntEnv("AUTH_TOKEN_CLEANUP_BATCH_LIMIT", 5000);
   const maxBatches = readPositiveIntEnv("AUTH_TOKEN_CLEANUP_MAX_BATCHES", 20);
 
-  const [refreshCleanup, revokedCleanup, adminCleanup, activationCleanup, directLoginCleanup] = await Promise.all([
+  const [refreshCleanup, revokedCleanup, adminCleanup, activationCleanup, directLoginCleanup, passwordResetCleanup] = await Promise.all([
     runBatchedCleanup(cleanupExpiredRefreshTokenSessions, batchLimit, maxBatches),
     runBatchedCleanup(cleanupExpiredRevokedTokens, batchLimit, maxBatches),
     runBatchedCleanup(async (limit) => {
@@ -70,6 +70,12 @@ async function main(): Promise<void> {
       )`, [limit]);
       return result.rowCount ?? 0;
     }, batchLimit, maxBatches),
+    runBatchedCleanup(async (limit) => {
+      const result = await query(`DELETE FROM auth_password_reset_tokens WHERE id IN (
+        SELECT id FROM auth_password_reset_tokens WHERE expires_at <= NOW() ORDER BY expires_at LIMIT $1
+      )`, [limit]);
+      return result.rowCount ?? 0;
+    }, batchLimit, maxBatches),
   ]);
 
   console.log("Cleanup token-uri auth finalizat.", {
@@ -82,6 +88,7 @@ async function main(): Promise<void> {
     adminSessionsDeleted: adminCleanup.deletedRows,
     activationInvitationsDeleted: activationCleanup.deletedRows,
     directLoginLinksDeleted: directLoginCleanup.deletedRows,
+    passwordResetTokensDeleted: passwordResetCleanup.deletedRows,
   });
 }
 

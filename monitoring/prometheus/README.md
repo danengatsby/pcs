@@ -103,9 +103,20 @@ curl -X POST http://127.0.0.1:9090/-/reload
 
 Alert thresholds are baseline-aware and auto-switch after at least 7 days of samples.
 The 7-day cut-over is implemented as `10080` 1-minute samples in `alerts.pcs.yml`.
-For current rollout started on 2026-03-04, first stable tuning window is 2026-03-11 to 2026-03-18.
 
-## 6) Dashboard queries (latency filter aligned with alerts)
+## 6) Verify rules and target health
+
+The current operating choice is to make alerts visible in Prometheus; no external email or webhook receiver is configured. After reloading Prometheus, verify its readiness, loaded alert rules, and the PCS scrape target:
+
+```bash
+curl -fsS http://127.0.0.1:9090/-/ready
+curl -fsS 'http://127.0.0.1:9090/api/v1/rules?type=alert'
+curl -fsS 'http://127.0.0.1:9090/api/v1/targets?state=active'
+```
+
+The rules response must include the `pcs-api-observability` group, and the PCS target must report `health: up`. Check firing and pending alerts in the Prometheus **Alerts** page and review the Grafana dashboard for latency, authentication, refresh, and email metrics. Repeat this check after changing Prometheus configuration.
+
+## 7) Dashboard queries (latency filter aligned with alerts)
 
 Use the same route exclusions as alert recording rules (`/api/metrics`, `/api/health`):
 

@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../../generated/prisma/client.js";
 import type { UserRole } from "../../lib/authToken.js";
 import { enqueueAdminAuditEntries } from "../../lib/adminAuditOutbox.js";
 import { enqueueNotificationEmails } from "../../lib/notificationOutbox.js";

@@ -1,10 +1,14 @@
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../../../../generated/prisma/client.js";
 import type { NextFunction, Request, Response } from "express";
 import { AppError, isDbError } from "../../../../lib/errors.js";
 import { sendSuccess } from "../../../../lib/http.js";
-import { sendVolunteerSignupNotificationEmail } from "../../../../lib/notificationEmails.js";
+import {
+  sendVolunteerSignupAdminNotificationEmail,
+  sendVolunteerSignupNotificationEmail,
+} from "../../../../lib/notificationEmails.js";
 import { hashPassword, verifyPassword } from "../../../../lib/password.js";
 import { withPrismaTransaction } from "../../../../lib/prismaTransaction.js";
+import { markSiteVisitSignup, readSiteVisitCookie } from "../../../siteVisits/siteVisits.service.js";
 import { volunteerSchema } from "../../schema.js";
 import { normalizeCountyKey } from "../../counties.js";
 import {
@@ -54,9 +58,10 @@ export async function createVolunteerHandler(req: Request, res: Response, next: 
 
   const payload = parsed.data;
   const normalizedEmail = payload.email.toLowerCase();
+  const siteVisitCookie = req.header("x-pcs-analytics-consent") === "accepted" ? readSiteVisitCookie(req) : null;
 
   try {
-    const createdVolunteerId = await withPrismaTransaction(async (tx) => {
+    const createdSignup = await withPrismaTransaction(async (tx) => {
       const countyRow = await tx.county.findUnique({
         where: {
           normalizedName: normalizeCountyKey(payload.county),
@@ -113,19 +118,29 @@ export async function createVolunteerHandler(req: Request, res: Response, next: 
         email: normalizedEmail,
         runner: tx,
       });
-      return volunteerId;
+      await markSiteVisitSignup(siteVisitCookie, userId, tx);
+      return { volunteerId, userId };
     });
 
     sendSuccess(
       res,
       {
         message: "Cerere de aderare inregistrata.",
-        id: createdVolunteerId,
+        id: createdSignup.volunteerId,
       },
       { status: 201 }
     );
 
     void sendVolunteerSignupNotificationEmail({
+      fullName: payload.fullName,
+      email: normalizedEmail,
+      county: payload.county,
+      locality: payload.locality,
+      phone: payload.phone,
+      skills: payload.skills,
+      motivation: payload.motivation,
+    });
+    void sendVolunteerSignupAdminNotificationEmail({
       fullName: payload.fullName,
       email: normalizedEmail,
       county: payload.county,

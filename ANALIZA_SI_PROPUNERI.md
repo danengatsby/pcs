@@ -1,508 +1,138 @@
-# 📊 ANALIZA APLICAȚIEI PCS - RAPORT COMPLET
-
-**Data**: Aprilie 2026
-**Scor general**: **8.2/10** - Aplicație Production-Ready
-**Verdict**: Arhitectură solidă cu oportunități clare de îmbunătățire
-
----
-
-## 🎯 REZUMAT EXECUTIVE
-
-Aplicația PCS este o platformă full-stack bine structurată pentru un partid politic, construită cu:
-- **Frontend**: React 18.3 + TypeScript + Vite (responsive, modern)
-- **Backend**: Node.js cu dual-adapter (Express + Fastify)
-- **Database**: PostgreSQL 15+ cu Prisma ORM
-- **Infrastructure**: Docker Compose cu monitoring (Prometheus + Grafana)
-
-**Puncte forte**: Securitate excelentă, arhitectură modulară, testare solidă
-**Arii de îmbunătățire**: Cobertura testelor client, optimizări de performanță, observabilitate avansată
-
----
-
-## 📈 EVALUARE DETALIAT PE CATEGORII
-
-### 1. ⭐ SECURITATE (9/10) - EXCELENŢĂ
-
-#### ✅ CE MERGE BINE:
-- **Autentificare robustă**: JWT + refresh token rotation cu protecție CSRF
-- **Hashing parolă**: Scrypt cu 64-byte output și salt 16-byte
-- **Headers securitate**: CSP, Helmet, X-Frame-Options, Referrer-Policy
-- **CORS validare**: Origine specifică, nu wildcard `*`
-- **CAPTCHA Cloudflare**: Turnstile integrat cu verificare hostname + action
-- **Audit trail**: Toate acțiunile admin sunt loggate în `AdminAuditLog`
-- **Rate limiting**: Configurable pe volunteer intake și endpoints sensibili
-- **File upload security**: MIME type detection + ClamAV antivirus (optional)
-
-#### ⚠️ RECOMANDĂRI:
-1. **HTTPS enforcement**: Adaugă `Strict-Transport-Security` header în production
-   ```javascript
-   app.use(helmet.hsts({ maxAge: 31536000, includeSubDomains: true }));
-   ```
-
-2. **Admin audit delay**: Documentează timeout-ul maxim acceptabil pentru audit trail
-   - Outbox pattern este implementat, dar SLA-ul nu e clar
-   - Recomandare: < 5 secunde delay în production
-
-3. **File cleanup security**: Aplic lock-uri pe stergerea media după referință
-   - Riscul actual: Race condition dacă news se șterge în paralel
-
-4. **No-console enforcement**: Actualizează ESLint rulă pentru a bloca console.log în app code
-   - Exceptie: Doar în scripts/ folder
-
----
-
-### 2. 🏗️ ARHITECTURĂ (9/10) - FOARTE BUN
-
-#### ✅ CE MERGE BINE:
-- **Single Registry Pattern**: Toate rutele API în `server/src/appCore/apiRouteRegistry.ts`
-  - Eliminat duplicare Express/Fastify
-  - Ușor de găsit endpoint-uri
-  - Parity testing sigură
-
-- **Domain-Driven Modules**:
-  ```
-  server/src/modules/
-  ├── auth/
-  ├── news/
-  ├── volunteers/
-  ├── members/
-  ├── admin/
-  ├── stats/
-  ├── elections/
-  ├── finance/
-  └── organizations/
-  ```
-  - Fiecare modul are handler-uri, schema, logică business separată
-  - Coesiune ridicată, cuplare scăzută
-
-- **Error Handling**: 50+ canonical error codes definite
-  - Structurat, consistent
-  - Logging JSON-ul simplu (pino)
-
-- **Type Safety**: TypeScript strict mode + Zod validation
-
-#### ⚠️ RECOMANDĂRI:
-1. **Docstring module-uri**: Adaugă `README.md` în fiecare modul
-   - Ce face modulul
-   - Endpoint-uri expuse
-   - Dependencies interne
-   - Exemplu: [module/volunteers/README.md](module/volunteers/README.md)
-
-2. **Dependency injection**: Consider un pattern DI simplu pentru servicii
-   - Curent: Instanțiere directă în handler-uri
-   - Proposer: Service registry din `shared/services/`
-
-3. **Dead code detection**: Lint-rule pentru detecta fisiere Router() nefoldate
-   - Ca o verificare post-build
-
----
-
-### 3. 🧪 TESTARE (8/10) - BUN, CU LACUNE
-
-#### ✅ CE MERGE BINE:
-- **Test pyramid equilibrat**:
-  - E2E (Playwright) - browser automation
-  - Integration (Node native test runner) - DB real, Redis
-  - Unit - Zod schemas, crypto, utilities
-  - Contract - Express/Fastify parity
-
-- **Coverage areas**:
-  ```
-  ✅ Auth flow (sign-in, sign-up, token rotation, revocation)
-  ✅ Volunteer intake (workflow, validation, rate limiting)
-  ✅ News CRUD (create, list, detail, media upload)
-  ✅ Admin audit trail
-  ✅ Rate limiting (Redis + memory fallback)
-  ✅ CAPTCHA verification
-  ✅ File upload validation
-  ```
-
-- **Running tests**:
-  ```bash
-  npm run test:unit              # Unit test-uri doar server
-  npm run test:integration       # Cu PostgreSQL + Redis
-  npm run test:e2e               # Playwright full-stack
-  ```
-
-#### ❌ LACUNE CRITICE:
-1. **Client-side coverage: ~5%**
-   - Doar basic component smoke tests
-   - NU sunt testate React Query hooks
-   - NU sunt testate pagini cu logic complex
-   - NU sunt testate error states
-
-2. **Security audit tests: 0**
-   - NU sunt teste pentru XSS prevention
-   - NU sunt teste pentru CORS misconfiguration
-   - NU sunt teste pentru sensitive data in logs
-
-3. **Performance tests: 0**
-   - NU sunt teste de load
-   - NU sunt teste de bundle size creep
-
-4. **API contract tests incomplete**
-   - Express/Fastify parity coverage: ~40%
-   - Lipsesc endpoint-uri noi de verificat
-
-#### 🔴 PRIORITATE ÎNALTĂ - PROPUNERI:
-
-**Propunere 1: Crește cobertura client la 50%+**
-```bash
-# Crează test-uri pentru:
-npm run test:watch    # Vitest watch mode
-
-# Teste minime obligatorii:
-src/services/apiClient.test.ts        # Query/mutation hooks
-src/hooks/useAuth.test.ts             # Auth context
-src/pages/NewsListPage.test.tsx       # Lista cu paginare
-src/pages/AdminDashboard.test.tsx     # Complex state
-src/components/Form.test.tsx          # Validation display
-```
-
-**Propunere 2: Adaugă security audit test suite**
-```typescript
-// server/src/tests/security/csp.test.ts
-import { createApp } from "../../app";
-
-test("CSP headers present", async () => {
-  const response = await request(app).get("/");
-  expect(response.headers["content-security-policy"]).toBeDefined();
-});
-
-test("No sensitive data in error messages", async () => {
-  const response = await request(app)
-    .post("/api/auth/signin")
-    .send({ email: "test@test.com", password: "wrong" });
-
-  expect(response.body).not.toContain("password");
-  expect(response.body).not.toContain("database");
-});
-```
-
-**Propunere 3: Performance regression tests**
-```bash
-# Măsoară bundle size la fiecare build
-npm run build && npx bundlesize --quiet
-
-# sau: playwright latency tests
-```
-
----
-
-### 4. 📊 PERFORMANȚĂ (7.5/10) - BUN, POATE FI OPTIMIZAT
-
-#### ✅ CE MERGE BINE:
-- **Bundle chunking**: Vendor chunks separate (react, router, query)
-- **Route-based code splitting**: Lazy loading pagini
-- **Caching strategy**: 1 an pentru assets, no-store pentru HTML
-- **No source maps în production**: ~30% reduction
-
-#### ❌ LACUNE:
-
-1. **Lipsă compression middleware** (gzip/brotli)
-   - Reducere potențială: 50-70% pe response size
-   - Recomandare: Adaugă `compression` middleware
-
-2. **Lipsă CDN / caching layer**
-   - Assets sunt servite din Node.js direct
-   - Recomandare: Setup CloudFlare sau nginx reverse proxy
-
-3. **Lipsă image optimization**
-   - Heavy media: PNG/JPEG raw
-   - Recomandare: Integrez sharp pentru WebP/AVIF conversion
-
-4. **Lipsă service worker / offline capability**
-   - PWA features: Nu implementate
-   - Recomandare: Vorbit dacă prioritate
-
-**Metrici estimate** (cu browserstack/lighthouse):
-- Current: Lighthouse Score ~75 (desktop)
-- Cu propuneri: ~88-92
-
----
-
-### 5. 🗄️ DATABASE (8.5/10) - SOLID
-
-#### ✅ CE MERGE BINE:
-- **Schema clean**: Foreign keys, constraints, NOT NULL où e necesar
-- **Relationships**: One-to-many (User → AuthRefreshToken), many-to-many (News → Media)
-- **JSONB fields**: `tags` și `skills` pentru flexibilitate
-- **Timestamps**: created_at, updated_at tracking
-- **Audit trail**: AdminAuditLog, NewsMediaAsset tracking
-- **Outbox pattern**: AdminAuditOutbox, NotificationOutbox pentru reliability
-
-#### ⚠️ RECOMANDĂRI:
-
-1. **Lipsă indexuri pe coloane frecvent cautate**
-   ```sql
-   CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
-   CREATE INDEX IF NOT EXISTS idx_volunteers_email ON volunteers(email);
-   CREATE INDEX IF NOT EXISTS idx_volunteers_workflow_status ON volunteers(workflow_status);
-   CREATE INDEX IF NOT EXISTS idx_news_published_at ON news(published_at DESC);
-   CREATE INDEX IF NOT EXISTS idx_news_status ON news(status);
-   ```
-
-2. **Migration strategy**:
-   - Curent: Manual SQL scripts în `server/sql/migrations/`
-   - Recomandare: Migreze la Prisma migrations (`prisma migrate`)
-   - Beneficii: Version control, rollback safer, type safety
-
-3. **Partitioning pentru news archive**:
-   - Dacă news → millions de records
-   - Partizionare pe `published_at` window
-
-4. **Backup strategy documentation**:
-   - NU e menționat în README
-   - Recomandare: Adaugă script backup + restore
-
----
-
-### 6. 🔗 API DESIGN (8.5/10) - CONSISTENT
-
-#### ✅ CE MERGE BINE:
-- **RESTful conventions**: GET, POST, PUT, DELETE
-- **Pagination**: `limit`, `offset`, `total` consistent
-- **Search filtering**: Query params type-safe (Zod)
-- **Error responses**: 4xx error codes, message structured
-- **Single registry**: Ușor de audit endpoint-uri
-
-#### ⚠️ RECOMANDĂRI:
-
-1. **API versioning**: Consider `/api/v1/` prefix
-   - Curent: `/api/` (no version)
-   - Dacă breaking changes vor veni, versioning simplifică migration
-   - Recomandare: Postponed until v3.0.0
-
-2. **OpenAPI/Swagger documentation**:
-   - Nicio documentație API vizibilă
-   - Recomandare: `@swaggers/joi` sau manual în `docs/`
-   - Beneficiu: Clients (web, mobile, third-party) pot automate
-
-3. **Rate limiting transparency**:
-   - Headers lipsă: `X-RateLimit-Limit`, `X-RateLimit-Remaining`
-   - Recomandare: Adaugă feedback client
-
----
-
-### 7. 🎨 FRONTEND (7/10) - FUNCȚIONAL, MINIMAL DESIGN
-
-#### ✅ CE MERGE BINE:
-- **React Query integration**: TanStack Query v5
-- **Type safety**: React Router v6 + TypeScript
-- **Lazy loading**: Suspense cu fallback
-- **Error boundary**: Ready să fie implementat
-- **Form validation**: Zod server-side, UI feedback
-
-#### ⚠️ LACUNE:
-
-1. **State management**: Minimal UI state
-   - Recomandare: Consider Zustand dacă complex state apare
-
-2. **Dark mode**: NU implementat
-   - Recomandare: CSS variable system + localStorage persistence
-
-3. **Accessibility (a11y)**: NU documentat
-   - Recomandare: ARIA labels, keyboard navigation, contrast ratios
-
-4. **Internationalization (i18n)**: NU implementat
-   - Curent: Hard-coded Romanian
-   - Recomandare: `i18next` dacă multi-language e plan
-
----
-
-### 8. 🚀 INFRASTRUCTURE (8.5/10) - MODERN, SCALABLE
-
-#### ✅ CE MERGE BINE:
-- **Docker Compose**: postgres, redis, prometheus, grafana, clamav
-- **Process management**: PM2 cu auto-restart
-- **Environment variables**: .env templating
-- **Health checks**: `/api/health` endpoint
-- **Graceful shutdown**: Outbox workers, connection cleanup
-
-#### ⚠️ RECOMANDĂRI:
-
-1. **Kubernetes readiness**: Docker Compose nu e K8s
-   - Dacă scale needed: Crează Helm charts
-   - Recomandare: k8s manifests în `k8s/` folder
-
-2. **Database migration automation**:
-   - Curent: Manual `npm run db:migrate`
-   - Recomandare: Init container în K8s care ruleaza migrations
-
-3. **Secrets management**: .env cu git-ignored values
-   - NU sunt în git (corect)
-   - Recomandare: Vault integration pentru production secrets
-
-4. **SSL/TLS termination**: NU configurate în Docker
-   - Recomandare: nginx reverse proxy în front de app
-
-5. **Load testing**:
-   - NU documentat
-   - Recomandare: K6 script pentru load test (`server/scripts/loadtest.js`)
-
----
-
-### 9. 📡 MONITORING & OBSERVABILITY (7/10) - BAZĂ BUNĂ
-
-#### ✅ CE MERGE BINE:
-- **Prometheus metrics**:
-  - HTTP latency (histograms)
-  - Auth attempts (counters)
-  - Email delivery (gauge)
-  - Request/response sizes
-
-- **Grafana dashboards**: Pre-configured
-- **JSON logging**: Pino logs (compatible cu ELK/Datadog)
-
-#### ❌ LACUNE MAJORE:
-
-1. **Lipsă distributed tracing**:
-   - OpenTelemetry NU integrat
-   - Problem: Can't trace request flow Express → Prisma → Postgres
-   - Recomandare: `@opentelemetry/auto` simplu setup
-
-2. **Lipsă business metrics**:
-   - Care e signup rate?
-   - Care e volunteer conversion?
-   - Care e content engagement?
-   - Recomandare: Custom metrics în `lib/metrics.ts`
-
-3. **Lipsă APM (Application Performance Monitoring)**:
-   - NU sunt trace-uri de SQL queries lente
-   - NU sunt identificate N+1 probleme
-   - Recomandare: Datadog sau New Relic trial
-
-4. **Lipsă alerting**:
-   - Prometheus metrics colectate, dar nu sunt alerte
-   - Recomandare: Alerting rules în `monitoring/prometheus/alerts.pcs.yml`
-
-#### 🔴 PRIORITATE - PROPUNERE OPENTELEMETRY:
-```bash
-npm install @opentelemetry/auto @opentelemetry/sdk-node @opentelemetry/exporter-jaeger
-
-# Crează server/src/lib/tracing.ts
-import { NodeSDK } from "@opentelemetry/sdk-node";
-import { JaegerExporter } from "@opentelemetry/exporter-jaeger";
-
-const jaegerExporter = new JaegerExporter({
-  endpoint: process.env.JAEGER_ENDPOINT || "http://localhost:14250",
-});
-
-const sdk = new NodeSDK({
-  traceExporter: jaegerExporter,
-  instrumentations: [
-    new HttpInstrumentation(),
-    new PrismaInstrumentation(),
-  ],
-});
-
-sdk.start();
-```
+# Analiza aplicației PCS și propuneri
 
----
-
-### 10. 📚 DOCUMENTAȚIE (6.5/10) - INCOMPLETĂ
+**Data revizuirii:** 9 decembrie 2026<br>
+**Domeniu:** analiză statică a codului și documentației din workspace<br>
+**Verificări rulate după remedieri:** build server, sintaxă pentru scripturile noi, validatorul configurației de producție și readiness local au trecut. Testele nu au fost rerulate în această etapă.
 
-#### ✅ CE E BINE:
-- `README.md`: Setup rapid, comenzi dev
-- `docs/api-routing.md`: Registry pattern explained
-- `docs/runbook.production.md`: Deployment guide (partial)
+## Rezumat
 
-#### ❌ LIPSĂ:
-- [ ] API documentation (OpenAPI/Swagger)
-- [ ] Module README-uri (ce face fiecare)
-- [ ] Architecture decision records (ADR)
-- [ ] Deployment pipeline (CI/CD)
-- [ ] Troubleshooting guide
-- [ ] Performance tuning guide
-- [ ] Security hardening checklist
+PCS este o aplicație full-stack pentru administrarea și publicarea funcționalităților platformei: client React și TypeScript, server Node.js cu adaptoare Express și Fastify, PostgreSQL prin Prisma și servicii opționale de infrastructură. Rutele API folosesc un registry comun pentru ambele adaptoare.
 
----
+Documentația și codul arată că proiectul are deja controale consistente pentru autentificare, securizarea uploadurilor, deployment, observabilitate și teste. Au fost aplicate remedieri pentru compresie, backup/restore și validarea politicii de retenție. Rămân dependente de decizii sau verificări de operare:
 
-## 🎯 PROPUNERI CONCRETE - PRIORITATE
+1. Definirea și implementarea fluxurilor de retenție, export, rectificare și ștergere a datelor personale.
+2. Obținerea aprobării pentru duratele și temeiurile de retenție; până atunci nu rulează ștergeri automate.
+3. Executarea unui backup și a unui restore drill pe stocare și bază izolată în mediul de operare.
+4. Pornirea/verificarea Prometheus în mediul țintă și confirmarea vizibilității regulilor și țintei PCS.
 
-### 🔴 PRIORITATE ÎNALTĂ (Next 2 sprints)
+Nu atribui un scor general: workspace-ul nu oferă măsurători uniforme care să susțină o notă numerică de tipul celei din raportul precedent.
 
-1. **Creste cobertura test client la 50%**
-   - Effort: 3-4 zile
-   - Impact: Medium (găsit bugs în frontend)
-   - Comenzi:
-     ```bash
-     npm run test:watch --workspace client
-     ```
+## Actualizare operațională — 10 decembrie 2026
 
-2. **Adaugă OpenTelemetry/Jaeger tracing**
-   - Effort: 2 zile
-   - Impact: High (debug production issues)
-   - Văzi flushed request flow end-to-end
+Producția verificată rulează cele trei servicii PCS prin systemd din `/var/www/pcp-v2`, cu artefacte sub `.releases`. Scriptul `deploy:production`, validatorul, README-ul și runbook-ul au fost aliniate la acest model; referințele PM2 din verificarea de mai jos descriu starea observată la analiza din 9 decembrie și sunt istorice. Sintaxa scripturilor a fost verificată, iar verificarea read-only a confirmat că unitățile active corespund tiparului de cale așteptat. Nu s-a rulat deploy și nu s-au repornit servicii.
 
-3. **Implementează compression middleware**
-   - Effort: 1 oră
-   - Impact: High (50-70% response reduction)
-   - Add `app.use(compression())` la Express/Fastify
+## Constatări confirmate
 
-### 🟡 PRIORITATE MEDIE (Next 4 sprints)
+### Arhitectură și livrare
 
-4. **Database: Adaugă indexuri pe cautare frecventă**
-   - Effort: 4 ore
-   - Impact: High (query perf x10)
-   - Migration Prisma
+- Endpoint-urile API sunt declarate în `server/src/appCore/apiRouteRegistry.ts` și folosite de adaptoarele Express și Fastify. Ghidul este în [docs/api-routing.md](docs/api-routing.md).
+- Proiectul separă clientul și serverul în workspaces npm. Clientul folosește React, TypeScript, Vite și TanStack Query; serverul folosește Node.js, TypeScript, Prisma și PostgreSQL.
+- Scriptul de producție construiește clientul într-un director de release, aplică migrările și rulează verificări post-deploy. Runbook-ul documentează și limitele rollbackului pentru migrări forward-only: [docs/runbook.production.md](docs/runbook.production.md).
 
-5. **Add API documentation (OpenAPI)**
-   - Effort: 2 zile
-   - Impact: Medium (developer experience)
+### Securitate
 
-6. **Alerting rules pentru Prometheus**
-   - Effort: 1 zi
-   - Impact: High (operațional)
-   - Exemple: CPU > 80%, error rate > 1%
+- Codul include autentificare cu refresh tokens, politici de acces, rate limiting, logare structurată și headere de securitate.
+- Configurația HSTS și upgrade-ul cererilor la HTTPS depind de `forceHttpsUpgrade`; valoarea efectivă trebuie verificată în configurația mediului de producție.
+- Validatorul de pre-deploy cere acum explicit `FORCE_HTTPS_UPGRADE=true` în production, astfel încât release-ul să eșueze dacă HSTS/upgrade-ul HTTPS sunt dezactivate.
+- Configurația de producție verifică secretele obligatorii, limitează `TRUST_PROXY`, validează baza de date și cere ClamAV activ pentru uploadurile media.
+- Roadmap-ul de conformitate spune explicit că retenția, exportul GDPR și ștergerea/rectificarea datelor nu constituie încă un flux complet. Acesta este un risc de produs și guvernanță care merită tratat separat de controalele tehnice deja existente: [docs/security-compliance-roadmap-p1.md](docs/security-compliance-roadmap-p1.md).
 
-7. **Setup CI/CD pipeline**
-   - Effort: 3 zile
-   - Impact: High (deploy confidence)
-   - GitHub Actions sau GitLab CI
+### Testare
 
-### 🟢 PRIORITATE SCĂZUTĂ (Nice-to-have)
+- La inventarierea fișierelor din `server/src/tests` și `client/src` au rezultat **61 de fișiere de test pentru server** și **50 pentru client**. Acesta este numărul fișierelor, nu o măsură a acoperirii codului sau a calității testelor.
+- Există teste client pentru pagini, hook-uri și componente, precum și teste server de unitate, integrare și compatibilitate între adaptoare.
+- `npm run test:client`: **50 fișiere trecute, 258 teste trecute**.
+- `npm run test:unit`: **57 teste trecute**; comanda a generat Prisma Client și a compilat serverul înainte de rularea testelor.
+- Testele de integrare, E2E și browser full-stack nu au fost rulate în această verificare.
 
-8. **CDN integration** (CloudFlare)
-   - Effort: 1-2 zile
+### Performanță și date
 
-9. **Image optimization** (sharp + WebP)
-   - Effort: 2 zile
+- Express folosește middleware-ul `compression` cu prag de dimensiune. Fastify activează acum compresia globală `gzip` pentru răspunsuri de cel puțin 1 KB, cu nivelul 6 și decomprimarea cererilor păstrată. Pluginul a fost actualizat de la `@fastify/compress` 8.3.1 la 9.3.1, care include corecții ulterioare pentru fluxurile de compresie.
+- Există o strategie de indexare și migrări SQL pentru căutări, sortări, filtre și joburi de mentenanță. Prin urmare, recomandarea generică anterioară de a adăuga indexuri de bază nu mai este justificată fără măsurători sau planuri de execuție noi: [DATABASE_INDEXING_STRATEGY.md](DATABASE_INDEXING_STRATEGY.md).
+- Nu există în acest raport măsurători de latență, throughput, dimensiune de bundle sau utilizare a bazei de date. Optimizările suplimentare ar trebui conduse de metrici și profiling.
 
-10. **PWA capabilities** (service worker)
-    - Effort: 3 zile
+### Observabilitate și operare
 
----
+- Sunt prezente integrarea OpenTelemetry, exportul de trace-uri OTLP și o configurație Jaeger. Documentația implementării avertizează că referințele istorice la detectarea N+1 nu mai descriu comportamentul actual: [OTEL_IMPLEMENTATION_SUMMARY.md](OTEL_IMPLEMENTATION_SUMMARY.md).
+- Există dashboard Grafana și reguli Prometheus pentru latență, eșecuri de autentificare, refresh și email: [monitoring/prometheus/alerts.pcs.yml](monitoring/prometheus/alerts.pcs.yml).
+- Runbook-ul și README-ul Prometheus documentează acum verificarea readiness, a regulilor încărcate și a țintei PCS. Decizia este ca alertele să fie vizibile în Prometheus; nu se trimite email/webhook. Prometheus nu rula pe `127.0.0.1:9090` în mediul acestei verificări, deci vizibilitatea efectivă nu a putut fi confirmată.
+- Sunt disponibile comenzi de backup criptat și restore izolat, plus procedura operațională. Nu a fost creat niciun backup real și nu a fost rulat restore-ul, deoarece acestea ating date și necesită o parolă/țintă de backup stabilite de operator.
 
-## 📋 ACȚIUNI IMEDIATE (Today)
+### Verificare configurație și disponibilitate
 
-```bash
-# 1. Verifică linting
-npm run lint
+- `NODE_ENV=production node scripts/validate-production-config.mjs` a trecut. Validatorul a acceptat configurația din `server/.env`, a verificat alinierea variabilelor PM2/Docker și a primit răspunsul așteptat de la ClamAV.
+- `GET http://127.0.0.1:4000/api/health/ready` a răspuns **HTTP 200** în mediul curent.
+- PM2 **7.1.4** este instalat global. La verificare, lista PM2 era goală, deci nu existau procese gestionate ale căror variabile active să poată fi inspectate. Endpoint-ul local nu demonstrează singur că instanța publică folosește aceeași configurație sau același release.
 
-# 2. Rulează toate testele
-npm run test
+## Remedieri aplicate
 
-# 3. Build check
-npm run build
+- **Compresie Fastify:** actualizat `@fastify/compress` la 9.3.1 și activat gzip global pentru răspunsuri de cel puțin 1 KB. Versiunea upstream include corecții ulterioare pentru premature close pe fluxuri comprimate; schimbarea a fost compilată, dar suita de teste nu a fost rerulată.
+- **HTTPS în production:** preflight-ul refuză acum configurațiile cu `FORCE_HTTPS_UPGRADE` dezactivat.
+- **Backup/restore:** `npm run db:backup` produce arhivă pg_dump criptată cu GPG/AES-256, verifică formatul și scrie checksum; `npm run db:restore:isolated` verifică arhiva și o restaurează numai într-o bază nouă cu nume de test/staging/restore, diferită de baza production. Am adăugat instrucțiuni în runbook.
+- **Politică de retenție:** am adăugat un șablon de politică și validator fail-closed. Duratele sunt necompletate; scriptul nu șterge date și nu activează joburi. Până la aprobarea politicii rămân neimplementate fluxurile complete de export, rectificare și ștergere solicitată.
+- **Prometheus:** documentația include verificarea regulilor/țintei și notează opțiunea fără notificări externe. Serviciul Prometheus nu era pornit local, deci verificarea operațională finală rămâne de făcut în mediul țintă.
 
-# 4. Serverul local
-npm run dev
-```
+## Propuneri prioritizate
 
-Dacă everything passes → Ready pentru propuneri incrementale
+### P1 — Date personale și conformitate (parțial remediat)
 
----
+**Obiectiv:** reguli previzibile, auditate și aplicabile pentru datele membrilor, voluntarilor, consimțămintelor, documentelor și jurnalelor.
 
-## 📞 CONTACT & RESURSE
+1. Stabiliți cu responsabilul de protecția datelor scopul și perioada de retenție pentru fiecare categorie de date.
+2. Implementați un job idempotent care identifică înregistrările eligibile, respectă eventualele suspendări legale și înregistrează rezultatul fără a expune date inutile în loguri.
+3. Definiți fluxurile de export, rectificare și ștergere/anonimizare, cu autorizare, audit și confirmare pentru operațiile sensibile.
+4. Completați auditul accesului la date sensibile și al operațiilor refuzate, acolo unde analiza de risc și regulile aplicabile o cer.
+5. Adăugați teste de integrare pentru eligibilitate, excluderi, idempotency, audit și păstrarea integrității referențiale.
 
-- **Problemele critice**: Securitate + testing
-- **Oportunități de creștere**: Monitoring + performance
-- **Tech debt manageable**: Architecture solid, refactoring low-risk
+**Criteriu de finalizare:** există politică aprobată, fluxuri implementate și testate, iar fiecare execuție de retenție poate fi explicată printr-un audit controlat.
 
----
+### P1 — Backup și recuperare (scripturi implementate; exercițiu operațional restant)
 
-**Aprobat pentru implementare**: Da ✅
-**Risk level**: Low - Architecture nu distruge
-**Estimated ROI**: High - Performance + reliability improvements
+**Obiectiv:** demonstrarea recuperării bazei de date, nu doar existența unui backup.
+
+1. Documentați metoda și frecvența backupurilor, criptarea, locația, accesul, retenția și monitorizarea eșecurilor.
+2. Stabiliți țintele RPO/RTO împreună cu proprietarul operațional al serviciului.
+3. Adăugați o procedură de restaurare într-un mediu izolat, inclusiv validări de integritate și verificări funcționale minimale.
+4. Programați exerciții de restore și consemnați data, durata, rezultatul și problemele întâlnite.
+5. Corelați procedura cu migrările forward-only și pașii de rollback din runbook.
+
+**Criteriu de finalizare:** o restaurare recentă este demonstrată și poate fi repetată de cel puțin o altă persoană decât autorul procedurii.
+
+### P2 — Compresie și paritate între adaptoare (schimbare aplicată; test de regresie restant)
+
+**Obiectiv:** înțelegerea impactului diferenței actuale dintre Express și Fastify.
+
+1. Reproduceți problema documentată pentru răspunsurile Fastify comprimate și identificați dacă afectează o anumită rută, payload sau versiune runtime.
+2. Măsurați payloadurile reprezentative cu și fără compresie: dimensiune transmisă, CPU și latență.
+3. Dacă problema poate fi rezolvată fără efecte secundare, activați compresia și adăugați verificări de contract pentru corp, status, headere și encoding în ambele adaptoare.
+4. Dacă nu, documentați decizia și configurați proxy-ul de producție să comprime răspunsurile unde este potrivit.
+
+**Criteriu de finalizare:** comportamentul este măsurat și documentat, iar răspunsurile JSON rămân intacte în ambele adaptoare.
+
+### P2 — Verificarea observabilității în producție (procedură adăugată; runtime neconfirmat)
+
+**Obiectiv:** confirmarea faptului că semnalele configurate sunt colectate și acționabile.
+
+1. Verificați dacă metricile și trace-urile ajung la colectoarele configurate și dacă datele sensibile sunt excluse sau redactate.
+2. Confirmați că regulile Prometheus sunt încărcate și că alertele sunt livrate unei destinații urmărite de o persoană responsabilă.
+3. Adăugați o verificare periodică a stării workerilor și a cozilor outbox, inclusiv vechimea celui mai vechi element restant.
+4. Documentați pentru fiecare alertă severă cine răspunde și ce primă verificare trebuie făcută.
+5. Evitați alerte bazate doar pe CPU sau praguri generice dacă nu există metrici și praguri calibrate pentru deploymentul real.
+
+**Criteriu de finalizare:** un incident simulat produce o alertă vizibilă, iar responsabilul poate urma un runbook până la diagnostic.
+
+## Recomandări vechi care nu mai sunt priorități noi
+
+- **Creșterea inițială a testelor client:** există deja 50 de fișiere de test client. Următorul pas este măsurarea golurilor relevante și a fiabilității suitei, nu pornirea de la presupunerea unei acoperiri de circa 5%.
+- **Adăugarea compresiei Express:** este deja configurată. Investigația rămasă privește Fastify și eventual compresia la proxy.
+- **Introducerea OpenTelemetry/Jaeger:** integrarea și documentația există. Trebuie verificată funcționarea efectivă în mediul țintă.
+- **Adăugarea indexurilor de bază:** proiectul are migrări și o strategie dedicată. Indexurile noi trebuie justificate de query-uri măsurate și planuri de execuție.
+- **Adăugarea alertelor Prometheus:** există reguli de alertare. Rămâne de verificat încărcarea lor și livrarea alertelor.
+- **Adăugarea documentației OpenAPI:** există ghiduri și o rută pentru documentația API în runbook. Calitatea și completitudinea contractului OpenAPI trebuie evaluate separat dacă devin o problemă concretă.
+
+## Limitări
+
+- Analiza este bazată pe fișierele prezente în workspace. Validatorul a verificat configurația locală din `server/.env`; lista PM2 era goală, iar mediul public de producție nu a fost verificat.
+- Au fost rulate testele client și unitare ale serverului, precum și validatorul de producție. Nu au fost rulate testele de integrare, E2E sau browser full-stack, scanări de securitate, verificări separate ale schemelor SQL ori benchmarkuri.
+- Numărul fișierelor de test nu este code coverage.
+- Recomandările legale și perioadele de retenție trebuie aprobate de responsabilii organizației; raportul nu stabilește obligații juridice.

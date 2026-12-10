@@ -1,10 +1,37 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext, type AuthContextValue, type AuthSessionResult } from '../context'
+import { useAuthPolicy } from '../hooks/useAuthPolicy'
 import type { Role } from '../types'
 import { SigninPage } from './SigninPage'
+
+vi.mock('../hooks/useAuthPolicy', () => ({
+  useAuthPolicy: vi.fn(),
+}))
+
+function mockPublicAdminLogin(enabled: boolean): void {
+  vi.mocked(useAuthPolicy).mockReturnValue({
+    data: {
+      tokenPolicy: {
+        accessTokenTtlSeconds: 900,
+        refreshToken: {
+          enabled: false,
+          ttlSeconds: null,
+          rotation: 'disabled',
+          transport: 'disabled',
+          csrfProtection: 'disabled',
+          csrfHeader: null,
+          cookiePath: null,
+        },
+      },
+      publicAdminLogin: { enabled },
+    },
+    loading: false,
+    error: null,
+  })
+}
 
 function signinSuccess(role: Role): AuthSessionResult {
   return {
@@ -20,7 +47,7 @@ function signinSuccess(role: Role): AuthSessionResult {
   }
 }
 
-function renderSigninPage(auth: Partial<AuthContextValue>) {
+function renderSigninPage(auth: Partial<AuthContextValue>, entry = '/auth/signin?acces=admin') {
   const value: AuthContextValue = {
     user: null,
     loading: false,
@@ -33,7 +60,7 @@ function renderSigninPage(auth: Partial<AuthContextValue>) {
   return render(
     <AuthContext.Provider value={value}>
       <MemoryRouter
-        initialEntries={['/auth/signin']}
+        initialEntries={[entry]}
         future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
       >
         <Routes>
@@ -47,6 +74,27 @@ function renderSigninPage(auth: Partial<AuthContextValue>) {
 }
 
 describe('SigninPage', () => {
+  beforeEach(() => {
+    mockPublicAdminLogin(false)
+  })
+
+  it('hides direct public entry when the server has it disabled', () => {
+    renderSigninPage({ user: null })
+
+    expect(screen.queryByRole('button', { name: 'Intră direct ca administrator' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Autentificare ca admin' })).toBeInTheDocument()
+  })
+
+  it('hides the administrative entry on the public sign-in page', () => {
+    mockPublicAdminLogin(true)
+    renderSigninPage({ user: null }, '/auth/signin')
+
+    expect(screen.getByRole('button', { name: 'Autentificare' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Autentificare ca admin' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Intră direct ca administrator' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/drepturile atribuite/)).not.toBeInTheDocument()
+  })
+
   it('shows a loading state while auth is loading', () => {
     renderSigninPage({ loading: true })
 
@@ -66,7 +114,8 @@ describe('SigninPage', () => {
     expect(screen.getByText('Administrare PCS')).toBeInTheDocument()
   })
 
-  it('keeps direct public entry available for a signed-in non-admin user', () => {
+  it('keeps direct public entry available for a signed-in non-admin user when enabled', () => {
+    mockPublicAdminLogin(true)
     renderSigninPage({
       user: {
         id: '1',

@@ -1,5 +1,5 @@
 :root {
-  --text: #aec2dd;
+  --text: #c8d6e8;
   --text-h: #f4f8ff;
   --bg: #07172b;
   --surface: #0e2747;
@@ -27,7 +27,7 @@
   -moz-osx-font-smoothing: grayscale;
 
   @media (max-width: 1024px) {
-    font-size: 16px;
+    font-size: 17px;
   }
 }
 
@@ -337,7 +337,7 @@
 .signin-form__admin-hint {
   margin: 0;
   color: var(--text);
-  font-size: 0.82rem;
+  font-size: 0.9rem;
   line-height: 1.45;
   text-align: center;
 }
@@ -433,7 +433,7 @@
 
 .manifest-page__toolbar span {
   color: var(--text);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .manifest-page__downloads {
@@ -464,10 +464,109 @@
   gap: 16px;
 }
 
+.site-footer {
+  padding: 32px 0 20px;
+}
+
+.footer-left {
+  display: grid;
+  gap: 6px;
+  max-width: 46ch;
+}
+
+.footer-left > strong {
+  color: var(--text-h);
+}
+
+.footer-address {
+  margin-top: 6px;
+  font-style: normal;
+  line-height: 1.6;
+}
+
+.footer-address a,
+.footer-links a {
+  color: var(--text-h);
+  text-decoration: underline;
+  text-decoration-color: rgba(231, 183, 69, 0.55);
+  text-underline-offset: 3px;
+}
+
+.footer-address a:hover,
+.footer-links a:hover {
+  color: #e7b745;
+}
+
+.footer-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, auto));
+  gap: 12px 48px;
+}
+
+.footer-links > div {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+.footer-links strong {
+  color: #e7b745;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.footer-bottom {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 15px;
+}
+
+@media (max-width: 640px) {
+  .footer-links {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+}
+
+.news-hub__summary--soon {
+  align-content: center;
+  gap: 12px;
+  padding: 22px;
+  border: 1px solid rgba(231, 183, 69, 0.23);
+  border-radius: 14px;
+  background: rgba(4, 17, 31, 0.44);
+}
+
+.news-hub__summary--soon p {
+  margin: 0 0 4px;
+  color: #d5e1ed;
+  line-height: 1.5;
+}
+
+.news-hub__summary--soon p strong {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--text-h);
+  font-size: 1.1rem;
+  line-height: 1.3;
+}
+
+.mobilization-hero__summary > .mobilization-hero__soon {
+  grid-template-columns: 1fr;
+}
+
+.mobilization-hero__summary .mobilization-hero__soon span {
+  color: var(--text-h);
+  font-size: 17px;
+  line-height: 1.45;
+}
+
 .muted {
   color: var(--text);
   opacity: 0.8;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .btn {
@@ -533,7 +632,7 @@
 }
 
 .hero-kicker {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.12em;
@@ -911,13 +1010,13 @@
   place-items: center;
   border: 1px solid var(--border);
   border-radius: 50%;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 850;
 }
 
 .join-stepper li > strong {
   overflow: hidden;
-  font-size: 13px;
+  font-size: 15px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -935,7 +1034,7 @@
 .join-stepper > p {
   margin: 0;
   color: var(--text);
-  font-size: 12px;
+  font-size: 14px;
   text-align: right;
 }
 
@@ -961,7 +1060,7 @@
 .join-form__step-heading p {
   margin-top: 6px;
   color: var(--text);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.5;
 }
 
@@ -988,7 +1087,7 @@
 }
 
 .join-form__identity-summary span {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1008,6 +1107,34 @@
   background: none;
   cursor: pointer;
   font: inherit;
+}
+
+.join-form__password-field {
+  display: grid;
+  gap: 6px;
+}
+
+.join-form__password-field > label {
+  color: var(--text-h);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.join-form__password-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.join-form__password-control input {
+  min-width: 0;
+  flex: 1;
+}
+
+.join-form__password-toggle {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding: 10px 12px;
 }
 
 .join-form__agreement {
@@ -1083,7 +1210,7 @@
 
   .site-header .brand-name {
     max-width: 190px;
-    font-size: 14px;
+    font-size: 16px;
   }
 
   .mobile-menu-toggle {
@@ -1211,7 +1338,7 @@
 
   .site-header .brand-name {
     max-width: 132px;
-    font-size: 12px;
+    font-size: 14px;
   }
 
   .mobile-menu-toggle {
@@ -1230,7 +1357,7 @@
   }
 
   .join-stepper li > strong {
-    font-size: 12px;
+    font-size: 14px;
     white-space: normal;
   }
 
@@ -1320,13 +1447,13 @@
 
 .mobilization-hero__summary span {
   color: #d5e1ed;
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .mobilization-hero__summary p {
   padding: 8px 4px 0;
-  color: #9eb2c7;
-  font-size: 12px;
+  color: #bccbdc;
+  font-size: 14px;
   line-height: 1.5;
 }
 
@@ -1414,7 +1541,7 @@
   background: var(--surface);
   cursor: pointer;
   font: inherit;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
 }
 
@@ -1432,7 +1559,7 @@
   place-items: center;
   border-radius: 999px;
   background: var(--social-bg);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .mobilization-grid {
@@ -1474,7 +1601,7 @@
 
 .mobilization-card__topline > span {
   color: var(--mobilization-tone);
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 850;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -1482,7 +1609,7 @@
 
 .mobilization-card__topline > strong {
   color: var(--text);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .mobilization-card h3 {
@@ -1511,7 +1638,7 @@
 
 .mobilization-card__facts dt {
   color: var(--mobilization-tone);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 800;
   text-transform: uppercase;
 }
@@ -1519,7 +1646,7 @@
 .mobilization-card__facts dd {
   margin: 0;
   color: var(--text-h);
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.4;
 }
 
@@ -1527,7 +1654,7 @@
   margin: auto 0 16px;
   padding-top: 24px;
   color: var(--text);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .mobilization-card__impact strong {
@@ -1616,7 +1743,7 @@
 .mobilization-form__interests > p {
   margin-bottom: 14px;
   color: var(--text);
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .mobilization-form__interests > div {
@@ -1634,7 +1761,7 @@
   border-radius: 9px;
   color: var(--text);
   background: var(--social-bg);
-  font-size: 13px;
+  font-size: 15px;
   cursor: pointer;
 }
 
@@ -1755,7 +1882,7 @@
 
 .home-mobilize__options span {
   color: #e7b745;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 850;
 }
 
@@ -1893,7 +2020,7 @@
 }
 
 .field span {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--text-h);
 }
@@ -2084,7 +2211,7 @@ textarea {
 .volunteer-admin__summary {
   color: var(--text);
   opacity: 0.82;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .volunteer-admin__actions {
@@ -2163,7 +2290,7 @@ textarea {
 .volunteer-admin__pagination-meta {
   color: var(--text);
   opacity: 0.84;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .volunteer-admin__empty {
@@ -2256,7 +2383,7 @@ textarea {
 .volunteer-admin__audit-meta {
   color: var(--text);
   opacity: 0.84;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .volunteer-admin__audit-changes {
@@ -2409,7 +2536,7 @@ textarea {
   border-radius: 999px;
   background: color-mix(in srgb, var(--border) 55%, transparent);
   color: var(--text-h);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -2429,7 +2556,7 @@ textarea {
 .admin-members__meta {
   color: var(--text);
   opacity: 0.82;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .profile-page {
@@ -2499,7 +2626,7 @@ textarea {
 }
 
 .profile-page__detail dt {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -2577,7 +2704,7 @@ textarea {
   border-radius: 999px;
   background: color-mix(in srgb, var(--border) 55%, transparent);
   color: var(--text-h);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -2617,7 +2744,7 @@ textarea {
 
 .admin-members__facts dt {
   color: var(--text);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -2757,7 +2884,7 @@ textarea {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .executive-dashboard__legend span {
@@ -2792,7 +2919,7 @@ textarea {
   display: flex;
   justify-content: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .executive-dashboard__bars {
@@ -2967,7 +3094,7 @@ textarea {
   border: 1px solid var(--border);
   border-radius: 999px;
   color: var(--text-h);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -3194,7 +3321,7 @@ body {
 h1,
 h2 {
   font-family: var(--heading);
-  font-weight: 500;
+  font-weight: 800;
   color: var(--text-h);
 }
 
@@ -3229,7 +3356,7 @@ code,
 }
 
 code {
-  font-size: 15px;
+  font-size: 16px;
   line-height: 135%;
   padding: 4px 8px;
   background: var(--code-bg);
@@ -3316,7 +3443,7 @@ code {
 }
 
 .territorial-org__summary span {
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .territorial-org__summary strong {
@@ -3433,7 +3560,7 @@ code {
   border: 1px solid var(--border);
   border-radius: 999px;
   color: var(--text-h);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -3465,7 +3592,7 @@ code {
 
 .territorial-org__facts span {
   color: var(--accent);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -3756,7 +3883,7 @@ code {
 
 .home-hero__answers span {
   color: var(--home-gold);
-  font-size: 0.76rem;
+  font-size: 0.85rem;
   font-weight: 800;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -3773,6 +3900,19 @@ code {
   color: #cbd8e6;
   font-size: 0.94rem;
   line-height: 1.55;
+}
+
+.home-hero__answers .text-link {
+  width: fit-content;
+  margin-top: 4px;
+  font-weight: 750;
+}
+
+.home-hero__answer-links {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-top: 4px;
 }
 
 .home-hero__identity {
@@ -3797,13 +3937,13 @@ code {
 
 .home-hero__identity strong {
   color: var(--text-h);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.25;
 }
 
 .home-hero__identity span {
   color: var(--home-gold);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 750;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -3839,7 +3979,7 @@ code {
 .home-scorecard span {
   max-width: 18ch;
   color: var(--text);
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.35;
 }
 
@@ -3892,7 +4032,7 @@ code {
 
 .home-priority__number {
   color: var(--home-gold);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 800;
   letter-spacing: 0.12em;
 }
@@ -3918,7 +4058,7 @@ code {
   padding-top: 16px;
   border-top: 1px solid var(--border);
   color: #dbe9f7;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.4;
 }
 
@@ -3978,7 +4118,7 @@ code {
   border-radius: 50%;
   color: #092116;
   background: var(--home-gold);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 900;
 }
 
@@ -4014,7 +4154,7 @@ code {
   border-radius: 50%;
   color: var(--home-gold);
   background: var(--home-gold-soft);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 850;
   letter-spacing: 0.05em;
 }
@@ -4026,7 +4166,7 @@ code {
 .home-leader p {
   margin-top: 10px;
   color: var(--text);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.5;
 }
 
@@ -4062,7 +4202,7 @@ code {
 
 .home-local__outcomes span {
   color: var(--text);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.45;
 }
 
@@ -4225,7 +4365,7 @@ code {
   .home-leader__mark {
     width: 50px;
     height: 50px;
-    font-size: 12px;
+    font-size: 14px;
   }
 
   .home-cta__actions .btn {
@@ -4291,7 +4431,7 @@ code {
 
 .contact-hero__aside > span {
   color: #e7b745;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -4306,7 +4446,7 @@ code {
 .contact-hero__aside p {
   margin-top: 5px;
   color: var(--text);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.5;
 }
 
@@ -4367,7 +4507,7 @@ code {
 
 .contact-detail-card__label {
   color: #e7b745;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -4401,7 +4541,7 @@ code {
   flex: 1;
   margin-top: 12px;
   color: var(--text);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.5;
 }
 
@@ -4433,7 +4573,7 @@ code {
 .contact-branch__leaders span,
 .contact-national-leaders span {
   color: #e7b745;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -4450,7 +4590,7 @@ code {
 .contact-responsibilities p {
   margin-top: 14px;
   color: var(--text);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.55;
 }
 
@@ -4525,7 +4665,7 @@ code {
 .contact-branch__header > strong {
   max-width: 38%;
   color: var(--text);
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.4;
   text-align: right;
 }
@@ -4546,7 +4686,7 @@ code {
 
 .contact-branch__leaders strong {
   color: var(--text-h);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .contact-branch__channels {
@@ -4554,7 +4694,7 @@ code {
   flex-wrap: wrap;
   gap: 8px 14px;
   color: var(--text);
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .contact-branch__channels a {
@@ -4591,7 +4731,7 @@ code {
   margin: 24px 0;
   padding-left: 23px;
   color: #dbe7f3;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .contact-membership__intro .text-link {
@@ -4757,7 +4897,7 @@ code {
 
 .news-hub__summary span {
   color: #d5e1ed;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.35;
 }
 
@@ -4807,7 +4947,7 @@ code {
 
 .news-directory-card > span {
   color: var(--text);
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -4824,7 +4964,7 @@ code {
   margin-top: auto;
   padding-top: 14px;
   color: var(--text);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .news-hub__state {
@@ -4879,7 +5019,7 @@ code {
   border-radius: 999px;
   color: var(--text-h);
   background: var(--social-bg);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 750;
 }
 
@@ -4892,7 +5032,7 @@ code {
   border-left: 3px solid #8e9db0;
   color: var(--text);
   background: color-mix(in srgb, var(--surface) 78%, transparent);
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .news-stream__disclaimer strong {
@@ -4915,7 +5055,7 @@ code {
   border-radius: 999px;
   color: #dce8f4;
   background: var(--social-bg);
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 850;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -4968,7 +5108,7 @@ code {
 
 .news-detail__identity span {
   color: #e7b745;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 850;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -4979,7 +5119,7 @@ code {
   border-radius: 999px;
   color: var(--text-h);
   background: var(--social-bg);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .news-source-box > span {

@@ -1,5 +1,5 @@
 import { startTransition, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Button, Input } from '@components'
 import { useAuth } from '../context'
 import { useSignin } from '../hooks/useSignin'
@@ -7,7 +7,13 @@ import { hasAdminAccess } from '../types'
 
 type SigninIntent = 'profile' | 'admin'
 
-export function LoginForm({ onAuthenticatingChange }: { onAuthenticatingChange?: (value: boolean) => void }): JSX.Element {
+type LoginFormProps = {
+  onAuthenticatingChange?: (value: boolean) => void
+  /** Intrarea administrativa apare doar pe /auth/signin?acces=admin (redirect din /admin). */
+  showAdminEntry?: boolean
+}
+
+export function LoginForm({ onAuthenticatingChange, showAdminEntry = false }: LoginFormProps): JSX.Element {
   const { state, submit, reset } = useSignin()
   const { signout } = useAuth()
   const navigate = useNavigate()
@@ -78,7 +84,11 @@ export function LoginForm({ onAuthenticatingChange }: { onAuthenticatingChange?:
       }}
       className="signin-form"
     >
-      <p className="muted">Te poți autentifica și cu datele contului personal. Pentru administrare, această opțiune cere parola și codul din aplicația de autentificare.</p>
+      {showAdminEntry ? (
+        <p className="muted">Te poți autentifica și cu datele contului personal. Pentru administrare folosești parola contului; dacă serverul cere și un cod de verificare, câmpul apare după primul pas.</p>
+      ) : (
+        <p className="muted">Intră în contul tău PCS cu emailul și parola primite la activarea contului.</p>
+      )}
 
       <Input id="signin-username" label="Utilizator" value={email} onChange={(e) => { setEmail(e.target.value); setRequiresMfa(false); setMfaCode(''); reset() }} type="text" autoComplete="username" required disabled={isLoading} />
       <p className="muted">Introdu emailul complet sau numele unic de utilizator.</p>
@@ -117,18 +127,23 @@ export function LoginForm({ onAuthenticatingChange }: { onAuthenticatingChange?:
         <Button type="submit" disabled={isLoading}>
           {isLoading && intent === 'profile' ? 'Se autentifică...' : 'Autentificare'}
         </Button>
-        <Button
-          type="button"
-          variant="primary"
-          disabled={isLoading || (requiresMfa && mfaCode.length !== 6)}
-          onClick={() => void authenticate('admin')}
-        >
-          {isLoading && intent === 'admin' ? 'Se verifică accesul...' : 'Autentificare ca admin'}
-        </Button>
+        {showAdminEntry ? (
+          <Button
+            type="button"
+            variant="primary"
+            disabled={isLoading || (requiresMfa && mfaCode.length !== 6)}
+            onClick={() => void authenticate('admin')}
+          >
+            {isLoading && intent === 'admin' ? 'Se verifică accesul...' : 'Autentificare ca admin'}
+          </Button>
+        ) : null}
       </div>
-      <p className="signin-form__admin-hint">
-        „Autentificare ca admin” verifică datele contului personal și drepturile atribuite. Pentru activarea sau recuperarea autentificării în doi pași, contactează administratorul.
-      </p>
+      <p><Link to="/auth/password-reset">Ai uitat parola?</Link></p>
+      {showAdminEntry ? (
+        <p className="signin-form__admin-hint">
+          „Autentificare ca admin” verifică datele contului personal și drepturile atribuite. Pentru activarea sau recuperarea autentificării în doi pași, contactează administratorul.
+        </p>
+      ) : null}
     </form>
   )
 }

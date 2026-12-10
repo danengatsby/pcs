@@ -19,6 +19,7 @@ export default tseslint.config(
       "test-results/**",
       ".pm2/**",
       "server/uploads/**",
+      "server/src/generated/**",
     ],
   },
   js.configs.recommended,

@@ -26,14 +26,16 @@ function parsePrismaModels(schema) {
 
     const columns = new Set();
     for (const line of body.split("\n")) {
-      const fieldMatch = line.trim().match(/^(\w+)\s+([\w?\[\]]+)(?:\s+.*)?$/);
+      const fieldMatch = line.trim().match(/^(\w+)\s+([^\s]+)(?:\s+.*)?$/);
       if (!fieldMatch || fieldMatch[1].startsWith("@@")) {
         continue;
       }
 
       const [, fieldName, fieldTypeAndOptionality] = fieldMatch;
       const scalarTypes = new Set(["String", "Int", "BigInt", "Float", "Decimal", "Boolean", "DateTime", "Json", "Bytes"]);
-      if (fieldTypeAndOptionality.endsWith("]") || !scalarTypes.has(fieldTypeAndOptionality.replace("?", ""))) {
+      const fieldType = fieldTypeAndOptionality.replace("?", "");
+      const scalarArray = fieldType.endsWith("[]") && scalarTypes.has(fieldType.slice(0, -2));
+      if ((!scalarArray && fieldType.endsWith("]")) || (!scalarArray && !scalarTypes.has(fieldType))) {
         continue;
       }
 
@@ -53,8 +55,12 @@ function splitSqlColumns(tableBody) {
   let parentheses = 0;
 
   for (const character of tableBody) {
-    if (character === "(") parentheses += 1;
-    if (character === ")") parentheses -= 1;
+    if (character === "(") {
+      parentheses += 1;
+    }
+    if (character === ")") {
+      parentheses -= 1;
+    }
     if (character === "," && parentheses === 0) {
       columns.push(current.trim());
       current = "";
@@ -62,7 +68,9 @@ function splitSqlColumns(tableBody) {
     }
     current += character;
   }
-  if (current.trim()) columns.push(current.trim());
+  if (current.trim()) {
+    columns.push(current.trim());
+  }
   return columns;
 }
 
@@ -102,19 +110,29 @@ function compareSchemas(prismaModels, sqlTables) {
   const sqlNames = new Set(sqlTables.keys());
 
   for (const table of prismaNames) {
-    if (!sqlNames.has(table)) fail(`tabelul Prisma '${table}' lipsește din schema.sql`);
+    if (!sqlNames.has(table)) {
+      fail(`tabelul Prisma '${table}' lipsește din schema.sql`);
+    }
   }
   for (const table of sqlNames) {
-    if (!prismaNames.has(table)) fail(`tabelul SQL '${table}' lipsește din schema.prisma`);
+    if (!prismaNames.has(table)) {
+      fail(`tabelul SQL '${table}' lipsește din schema.prisma`);
+    }
   }
 
   for (const table of prismaNames) {
-    if (!sqlTables.has(table)) continue;
+    if (!sqlTables.has(table)) {
+      continue;
+    }
     for (const column of prismaModels.get(table)) {
-      if (!sqlTables.get(table).has(column)) fail(`coloana '${table}.${column}' lipsește din schema.sql`);
+      if (!sqlTables.get(table).has(column)) {
+        fail(`coloana '${table}.${column}' lipsește din schema.sql`);
+      }
     }
     for (const column of sqlTables.get(table)) {
-      if (!prismaModels.get(table).has(column)) fail(`coloana '${table}.${column}' lipsește din schema.prisma`);
+      if (!prismaModels.get(table).has(column)) {
+        fail(`coloana '${table}.${column}' lipsește din schema.prisma`);
+      }
     }
   }
 }

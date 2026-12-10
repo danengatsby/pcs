@@ -13,6 +13,12 @@ export function isPublicAdminUser(user: Pick<UserPublicRow, "email" | "role">): 
   return env.authPublicAdminEnabled && user.email === publicAdminEmail && user.role === "PRESEDINTE";
 }
 
+// Admin requests skip the MFA-bound admin session check for the shared public actor,
+// or for everyone when AUTH_ADMIN_MFA_REQUIRED=false (password-only administration).
+export function isAdminMfaExempt(user: Pick<UserPublicRow, "email" | "role">): boolean {
+  return !env.authAdminMfaRequired || isPublicAdminUser(user);
+}
+
 export async function openPublicAdminAccess(): Promise<UserPublicRow> {
   if (!env.authPublicAdminEnabled) {
     throw new AppError(403, "AUTH_PUBLIC_ADMIN_DISABLED", "Accesul administrativ public este dezactivat.");

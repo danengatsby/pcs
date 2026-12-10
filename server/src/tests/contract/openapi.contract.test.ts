@@ -90,30 +90,28 @@ function readOperation(path: string, method: string): OpenApiOperation {
   return operation;
 }
 
+// Zod 4 keeps refinements on the object itself and exposes `_def.shape` as an object;
+// wrappers are optional/default (`innerType`) and pipes from `.transform()` (`in`).
 function unwrapObjectSchemaShape(schema: unknown): {
   shape: () => Record<string, ZodTypeAny>;
 } {
   const candidate = schema as {
     _def?: {
-      shape?: () => Record<string, ZodTypeAny>;
-      schema?: unknown;
+      shape?: Record<string, ZodTypeAny>;
       innerType?: unknown;
-      sourceType?: unknown;
-      out?: unknown;
+      in?: unknown;
     };
   };
 
   const directShape = candidate._def?.shape;
-  if (typeof directShape === "function") {
+  if (directShape && typeof directShape === "object") {
     return {
-      shape: directShape as () => Record<string, ZodTypeAny>,
+      shape: () => directShape,
     };
   }
 
-  const nestedSchema = candidate._def?.schema
-    ?? candidate._def?.innerType
-    ?? candidate._def?.sourceType
-    ?? candidate._def?.out;
+  const nestedSchema = candidate._def?.innerType
+    ?? candidate._def?.in;
 
   if (nestedSchema) {
     return unwrapObjectSchemaShape(nestedSchema);

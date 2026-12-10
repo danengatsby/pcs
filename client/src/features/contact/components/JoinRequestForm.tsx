@@ -46,6 +46,7 @@ export function JoinRequestForm({
 }: JoinRequestFormProps) {
   const { submit, submitting, reset: resetSubmitJoin } = useSubmitJoin()
   const [join, setJoin] = useState<JoinFormState>(createInitialJoinFormState)
+  const [showPassword, setShowPassword] = useState(false)
   const [step, setStep] = useState<JoinFormStep>(1)
   const [joinStatus, setJoinStatus] = useState<string | null>(null)
   const [submitted, setSubmitted] = useState(false)
@@ -114,6 +115,7 @@ export function JoinRequestForm({
 
       setJoinStatus('Cererea de înscriere a fost trimisă. Mulțumim!')
       setJoin(createInitialJoinFormState())
+      setShowPassword(false)
       setSubmitted(true)
     } catch (error) {
       setJoinStatus(error instanceof Error ? error.message : 'Eroare la trimitere. Încearcă din nou.')
@@ -243,17 +245,31 @@ export function JoinRequestForm({
               <button className="text-link" type="button" onClick={() => moveToStep(1)}>Editează datele</button>
             </div>
 
-            <Input
-              label="Parolă pentru cont"
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              value={join.password}
-              onChange={updateField('password')}
-              required
-              placeholder="••••••••••"
-              hint="Minim 10 caractere, cu literă mare, literă mică, cifră și simbol."
-            />
+            <div className="join-form__password-field">
+              <label htmlFor="join-account-password">Parolă pentru cont</label>
+              <div className="join-form__password-control">
+                <input
+                  id="join-account-password"
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  value={join.password}
+                  onChange={updateField('password')}
+                  required
+                  placeholder="••••••••••"
+                />
+                <button
+                  className="btn join-form__password-toggle"
+                  type="button"
+                  aria-controls="join-account-password"
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword(value => !value)}
+                >
+                  {showPassword ? 'Ascunde parola' : 'Arată parola'}
+                </button>
+              </div>
+              <small className="field-hint">Minim 6 caractere, cu cel puțin o literă și o cifră.</small>
+            </div>
 
             <Input
               label="Competențe (opțional)"

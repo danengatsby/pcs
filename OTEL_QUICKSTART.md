@@ -13,8 +13,8 @@
 ### Step 1: Start Jaeger Backend
 
 ```bash
-cd /var/www/pcs
-docker-compose --profile monitoring up -d jaeger
+docker compose --project-directory /var/www/pcp-v2 \
+  -f /var/www/pcp-v2/docker-compose.yml --profile monitoring up -d jaeger
 ```
 
 Verify it's running:
@@ -25,7 +25,7 @@ curl http://localhost:16686/api/health
 
 ### Step 2: Create `.env` for Server Tracing
 
-Create or update `/var/www/pcs/server/.env`:
+For production, add these values to `/var/www/pcp-v2/server/.env`:
 
 ```bash
 # Add these lines to enable tracing
@@ -35,7 +35,7 @@ OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318/v1/traces
 
 ### Step 3: Create `.env` for Client Tracing
 
-Create `/var/www/pcs/client/.env`:
+The production client is built from the source workspace. Configure its public tracing values in `/var/www/pcp/client/.env`:
 
 ```bash
 # Client-side tracing
@@ -45,7 +45,11 @@ VITE_OTEL_EXPORTER_URL=http://localhost:4318/v1/traces
 
 ### Step 4: Build the Application
 
+These commands are for a local or staging build. Production releases are built and activated by the systemd deploy script; follow `docs/runbook.production.md` instead of starting another server process.
+
 ```bash
+cd /var/www/pcp
+
 # Build server
 npm run build --workspace server
 
@@ -65,14 +69,13 @@ npm run dev --workspace server
 npm run dev --workspace client
 ```
 
-#### Option B: Production Build
+#### Option B: Local production-mode smoke run
 
 ```bash
-# Terminal 1: Start production server
+# Terminal 1: Start the server locally with production settings
 npm run start --workspace server
 
-# Terminal 2: Serve client via server (it's a SPA, already included)
-# (Server provides client via the SPA fallback route)
+# This is a local smoke run, not the production systemd deployment.
 ```
 
 ### Step 6: Generate Traffic

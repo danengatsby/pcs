@@ -1,10 +1,15 @@
 generator client {
-  provider = "prisma-client-js"
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  moduleFormat           = "esm"
+  importFileExtension    = "js"
+  generatedFileExtension = "ts"
 }
 
+// The connection URL is supplied at runtime through @prisma/adapter-pg (src/lib/prisma.ts)
+// and to the CLI through prisma.config.ts.
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 model User {
@@ -16,6 +21,7 @@ model User {
   isDemo                  Boolean                         @default(false) @map("is_demo")
   createdAt               DateTime                        @default(now()) @map("created_at") @db.Timestamptz(6)
   refreshTokens           AuthRefreshToken[]
+  passwordResetToken      AuthPasswordResetToken?
   adminAuditEntries       AdminAuditLog[]                 @relation("AdminAuditActor")
   volunteersOwned         Volunteer[]                     @relation("VolunteerOwner")
   volunteersStatusUpdate  Volunteer[]                     @relation("VolunteerStatusUpdatedBy")
@@ -25,6 +31,9 @@ model User {
   organizationsUpdated    Organization[]                  @relation("OrganizationUpdatedBy")
   organizationMandates    OrganizationLeadershipMandate[]
   membershipRecord        MembershipRecord?               @relation("MembershipSubjectUser")
+  dataSubjectRequests     DataSubjectRequest[]             @relation("DataSubjectRequestSubject")
+  websiteVisitSessions    WebsiteVisitSession[]            @relation("WebsiteVisitRegisteredUser")
+  privacyRequestsHandled  DataSubjectRequest[]             @relation("DataSubjectRequestHandler")
   membershipsCreated      MembershipRecord[]              @relation("MembershipCreatedBy")
   membershipsUpdated      MembershipRecord[]              @relation("MembershipUpdatedBy")
   membershipEvents        MembershipEvent[]               @relation("MembershipEventActor")
@@ -113,6 +122,7 @@ model News {
   isDemo           Boolean         @default(false) @map("is_demo")
   publicApprovedAt DateTime?       @map("public_approved_at") @db.Timestamptz(6)
   publicApprovedBy BigInt?         @map("public_approved_by") @db.BigInt
+  autoPublishedAt  DateTime?       @map("auto_published_at") @db.Timestamptz(6)
   tags             Json
   publishedAt      DateTime        @default(now()) @map("published_at") @db.Timestamptz(6)
   createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -225,6 +235,17 @@ model AuthRefreshToken {
   @@map("auth_refresh_tokens")
 }
 
+model AuthPasswordResetToken {
+  id        BigInt   @id @default(autoincrement()) @db.BigInt
+  userId    BigInt   @unique @map("user_id") @db.BigInt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique @map("token_hash") @db.Char(64)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("auth_password_reset_tokens")
+}
+
 model AdminAuditLog {
   id          BigInt   @id @default(autoincrement()) @db.BigInt
   actorUserId BigInt?  @map("actor_user_id") @db.BigInt
@@ -238,6 +259,58 @@ model AdminAuditLog {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@map("admin_audit_log")
+}
+
+model DataSubjectRequest {
+  id                    BigInt    @id @default(autoincrement()) @db.BigInt
+  subjectUserId         BigInt?   @map("subject_user_id") @db.BigInt
+  subjectUser           User?     @relation("DataSubjectRequestSubject", fields: [subjectUserId], references: [id], onDelete: SetNull)
+  subjectName           String    @map("subject_name") @db.VarChar(160)
+  subjectEmail          String    @map("subject_email") @db.VarChar(180)
+  requestType           String    @map("request_type") @db.VarChar(24)
+  requestDetails        String    @default("") @map("request_details") @db.VarChar(1000)
+  identityStatus        String    @default("pending") @map("identity_status") @db.VarChar(20)
+  identityMethod        String?   @map("identity_method") @db.VarChar(40)
+  identityVerifiedAt    DateTime? @map("identity_verified_at") @db.Timestamptz(6)
+  status                String    @default("received") @db.VarChar(24)
+  responseDueAt         DateTime  @map("response_due_at") @db.Timestamptz(6)
+  responseExtensionReason String? @map("response_extension_reason") @db.VarChar(500)
+  responseExtensionNotifiedAt DateTime? @map("response_extension_notified_at") @db.Timestamptz(6)
+  holdReason            String    @default("") @map("hold_reason") @db.VarChar(500)
+  handlingSummary       String    @default("") @map("handling_summary") @db.VarChar(1500)
+  responseSummary       String    @default("") @map("response_summary") @db.VarChar(1000)
+  responseDeliveryChannel String? @map("response_delivery_channel") @db.VarChar(32)
+  responseDeliveredAt   DateTime? @map("response_delivered_at") @db.Timestamptz(6)
+  responseExportChecksum String?  @map("response_export_checksum") @db.Char(64)
+  handledBy             BigInt?   @map("handled_by") @db.BigInt
+  handler               User?     @relation("DataSubjectRequestHandler", fields: [handledBy], references: [id], onDelete: SetNull)
+  handledAt             DateTime? @map("handled_at") @db.Timestamptz(6)
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@index([status, responseDueAt], map: "idx_data_subject_requests_status_due")
+  @@index([subjectUserId, createdAt], map: "idx_data_subject_requests_subject_created")
+  @@map("data_subject_requests")
+}
+
+model WebsiteVisitSession {
+  id                    BigInt    @id @default(autoincrement()) @db.BigInt
+  visitorTokenHash      String    @unique @map("visitor_token_hash") @db.Char(64)
+  ipAddress             String    @map("ip_address") @db.VarChar(120)
+  countryCode           String?   @map("country_code") @db.Char(2)
+  pages                 String[]  @default([])
+  consentGrantedAt      DateTime  @map("consent_granted_at") @db.Timestamptz(6)
+  consentVersion        Int       @default(1) @map("consent_version")
+  registeredUserId      BigInt?   @map("registered_user_id") @db.BigInt
+  registeredUser        User?     @relation("WebsiteVisitRegisteredUser", fields: [registeredUserId], references: [id], onDelete: SetNull)
+  registeredAt          DateTime? @map("registered_at") @db.Timestamptz(6)
+  firstVisitedAt        DateTime  @default(now()) @map("first_visited_at") @db.Timestamptz(6)
+  lastVisitedAt         DateTime  @default(now()) @map("last_visited_at") @db.Timestamptz(6)
+
+  @@index([lastVisitedAt(sort: Desc)], map: "idx_website_visit_sessions_last_visited")
+  @@index([firstVisitedAt], map: "idx_website_visit_sessions_first_visited")
+  @@index([registeredUserId, lastVisitedAt(sort: Desc)], map: "idx_website_visit_sessions_registered_user")
+  @@map("website_visit_sessions")
 }
 
 model NotificationEmailOutbox {
@@ -655,6 +728,17 @@ model CongressDelegate {
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@map("congress_delegates")
+}
+
+model CongressDelegateBallot {
+  congressId BigInt   @map("congress_id") @db.BigInt
+  delegateId BigInt   @map("delegate_id") @db.BigInt
+  office     String   @db.VarChar(120)
+  castAt     DateTime @default(now()) @map("cast_at") @db.Timestamptz(6)
+
+  @@id([delegateId, office])
+  @@index([congressId, office], map: "idx_congress_delegate_ballots_congress")
+  @@map("congress_delegate_ballots")
 }
 
 model CongressCandidacy {

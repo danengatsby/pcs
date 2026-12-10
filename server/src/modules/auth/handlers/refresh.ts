@@ -17,7 +17,7 @@ import { readClientIp, readUserAgent } from "../requestContext.js";
 import { sanitizeUser } from "../user.js";
 import { prisma } from "../../../lib/prisma.js";
 import type { UserRole } from "../../../lib/authToken.js";
-import { isPublicAdminUser } from "../../../lib/adminPublicAccess.js";
+import { isAdminMfaExempt } from "../../../lib/adminPublicAccess.js";
 
 export async function refreshHandler(req: Request, res: Response, next: NextFunction): Promise<void> {
   if (!env.authRefreshEnabled) {
@@ -67,7 +67,7 @@ export async function refreshHandler(req: Request, res: Response, next: NextFunc
       return;
     }
     rotated.user = { id: currentUser.id.toString(), fullName: currentUser.fullName, email: currentUser.email, role: currentUser.role as UserRole };
-    if (isAdminRole(rotated.user.role) && !isPublicAdminUser(rotated.user)) {
+    if (isAdminRole(rotated.user.role) && !isAdminMfaExempt(rotated.user)) {
       adminSessionId = await rotateAdminSession(rotated.user.id, refreshToken, rotated.session.token) ?? undefined;
       if (!adminSessionId) {
         await revokeRefreshToken(rotated.session.token);

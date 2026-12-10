@@ -2,12 +2,13 @@ import { Link } from 'react-router-dom'
 import { useCounties } from '../hooks/useCounties'
 import { usePublicOrganizations } from '../hooks/usePublicOrganizations'
 import { JoinRequestForm } from '../components/JoinRequestForm'
+import { PrivacyRightsForm } from '../components/PrivacyRightsForm'
 
-const statutoryHeadquarters = 'Șos. Bucium nr. 23, Iași, județul Iași'
+const statutoryHeadquarters = 'Blv. Poitiers nr.2, Iași, județul Iași'
 const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(statutoryHeadquarters)}`
 
-const publicContactEmail = import.meta.env.VITE_PUBLIC_CONTACT_EMAIL?.trim() ?? ''
-const publicContactPhone = import.meta.env.VITE_PUBLIC_CONTACT_PHONE?.trim() ?? ''
+const publicContactEmail = import.meta.env.VITE_PUBLIC_CONTACT_EMAIL?.trim() || 'pensio53@gmail.com'
+const publicContactPhone = import.meta.env.VITE_PUBLIC_CONTACT_PHONE?.trim() || '0743.598.387'
 const publicOfficeHours = import.meta.env.VITE_PUBLIC_OFFICE_HOURS?.trim()
   || 'Audiențe și întâlniri numai cu programare confirmată în prealabil.'
 
@@ -97,7 +98,7 @@ export function ContactPage() {
           </article>
 
           <article className="contact-detail-card">
-            <span className="contact-detail-card__label">Telefon general</span>
+            <span className="contact-detail-card__label">Telefon general /Whatsapp</span>
             {generalPhone ? (
               <a className="contact-detail-card__value" href={`tel:${generalPhone.replace(/[^\d+]/g, '')}`}>
                 {generalPhone}
@@ -116,7 +117,21 @@ export function ContactPage() {
         </div>
       </section>
 
-      <section className="contact-section" aria-labelledby="contact-responsibilities-title">
+      <section className="contact-section" id="drepturi-gdpr" aria-labelledby="privacy-rights-title">
+        <div className="contact-section__heading">
+          <div>
+            <div className="hero-kicker">Protecția datelor</div>
+            <h2 id="privacy-rights-title">Exercită-ți drepturile GDPR</h2>
+          </div>
+          <p>
+            Folosește acest formular și dacă ai trimis o cerere de voluntariat sau mobilizare fără să ai cont în
+            platformă. Cererea este verificată înainte de accesul la orice dosar.
+          </p>
+        </div>
+        <PrivacyRightsForm />
+      </section>
+
+      <section className="contact-section" id="conducere" aria-labelledby="contact-responsibilities-title">
         <div className="contact-section__heading">
           <div>
             <div className="hero-kicker">Cine răspunde</div>
@@ -157,14 +172,30 @@ export function ContactPage() {
         </div>
 
         {organizationsLoading ? <p className="contact-registry-state">Se încarcă registrul teritorial…</p> : null}
-        {organizationsError ? <p className="alert error">{organizationsError}</p> : null}
+        {organizationsError ? (
+          <div className="contact-registry-state contact-registry-state--empty" role="alert">
+            <strong>Registrul organizațional nu a putut fi încărcat.</strong>
+            <p>
+              Poți contacta echipa națională și menționa județul și localitatea, ca să primești îndrumare.
+            </p>
+            <div className="hero-actions">
+              <a className="btn primary" href={`mailto:${generalEmail}`}>Scrie echipei naționale</a>
+              <a className="btn" href={`tel:${generalPhone.replace(/[^\d+]/g, '')}`}>Sună la PCS</a>
+            </div>
+          </div>
+        ) : null}
         {!organizationsLoading && !organizationsError && branches.length === 0 ? (
           <div className="contact-registry-state contact-registry-state--empty">
             <strong>Nicio filială activă nu este încă publicată în registru.</strong>
             <p>
-              Pentru legătura cu echipa din județul tău, indică județul și localitatea în cererea de aderare.
+              Contactează echipa națională și menționează județul și localitatea. Nu trebuie să completezi o cerere de
+              aderare ca să ceri informații.
             </p>
-            <a className="text-link" href="#aderare">Mergi la formularul de aderare →</a>
+            <div className="hero-actions">
+              <a className="btn primary" href={`mailto:${generalEmail}`}>Scrie echipei naționale</a>
+              <a className="btn" href={`tel:${generalPhone.replace(/[^\d+]/g, '')}`}>Sună la PCS</a>
+              <a className="text-link" href="#coordonate">Vezi toate datele de contact</a>
+            </div>
           </div>
         ) : null}
 

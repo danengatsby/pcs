@@ -2,32 +2,45 @@ export type RedactionReplacement = "[REDACTED]";
 
 const REDACTED: RedactionReplacement = "[REDACTED]";
 
-/**
- * Lowercased header names that may contain secrets / PII.
- * (We redact both request and response headers.)
- */
+/** Lowercased header names whose values should not be written to logs. */
 const SENSITIVE_HEADERS = new Set([
   "authorization",
   "cookie",
   "set-cookie",
   "x-csrf-token",
   "x-xsrf-token",
+  "forwarded",
+  "x-forwarded-for",
+  "x-forwarded-client-ip",
+  "x-original-forwarded-for",
+  "x-cluster-client-ip",
+  "x-envoy-external-address",
+  "x-real-ip",
+  "cf-connecting-ip",
+  "cf-connecting-ipv6",
+  "fastly-client-ip",
+  "true-client-ip",
+  "x-client-ip",
+  "referer",
+  "referrer",
+  "user-agent",
+  "location",
 ]);
 
-const SENSITIVE_QUERY_KEYS = new Set([
-  "email",
-  "phone",
-  "token",
-  "access_token",
-  "refresh_token",
-  "password",
-  "csrf",
-  "csrf_token",
-  "xsrf",
-  "xsrf_token",
-  "code",
-  "otp",
-]);
+/** Return only the request path; query strings and fragments are never log data. */
+export function redactRequestUrl(url: string | undefined): string | undefined {
+  if (typeof url !== "string") {
+    return undefined;
+  }
+
+  try {
+    return new URL(url, "http://localhost").pathname || "/";
+  } catch {
+    const delimiter = url.search(/[?#]/);
+    const path = delimiter >= 0 ? url.slice(0, delimiter) : url;
+    return path || "/";
+  }
+}
 
 export function redactHeaders(
   headers: Record<string, unknown> | undefined | null
@@ -46,29 +59,6 @@ export function redactHeaders(
     }
 
     result[rawKey] = rawValue;
-  }
-
-  return result;
-}
-
-export function redactQuery(
-  query: unknown
-): unknown {
-  if (!query || typeof query !== "object") {
-    return query;
-  }
-
-  // Fastify query can be object with string/array values.
-  const input = query as Record<string, unknown>;
-  const result: Record<string, unknown> = {};
-
-  for (const [key, value] of Object.entries(input)) {
-    if (SENSITIVE_QUERY_KEYS.has(key.toLowerCase())) {
-      result[key] = REDACTED;
-      continue;
-    }
-
-    result[key] = value;
   }
 
   return result;

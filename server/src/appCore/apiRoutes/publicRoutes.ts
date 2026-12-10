@@ -19,6 +19,10 @@ import { listElectionsController } from "../../modules/elections/elections.contr
 import { listStatsHandler } from "../../modules/stats/handlers/listStats.js";
 import { congressResultsController } from "../../modules/congress/congress.controller.js";
 import { listGovernanceJournalController } from "../../modules/governanceJournal/governanceJournal.controller.js";
+import { createPublicPrivacyRequestController } from "../../modules/privacy/privacy.controller.js";
+import { privacyRequestRateLimiter } from "../../modules/privacy/privacy.rateLimit.js";
+import { collectSiteVisitController, revokeSiteVisitController } from "../../modules/siteVisits/siteVisits.controller.js";
+import { siteVisitRateLimiter } from "../../modules/siteVisits/siteVisits.rateLimit.js";
 
 export const publicRoutes: ApiRouteDefinition[] = [
   { method: "GET", url: "/api/news", handlers: [listPublicNews] },
@@ -27,6 +31,9 @@ export const publicRoutes: ApiRouteDefinition[] = [
   { method: "GET", url: "/api/volunteers/counties", handlers: [listVolunteerCountiesHandler] },
   { method: "GET", url: "/api/meta/counties", handlers: [listVolunteerCountiesHandler] },
   { method: "POST", url: "/api/volunteers", handlers: [volunteersRateLimiter, createVolunteerHandler] },
+  { method: "POST", url: "/api/privacy/requests/public", handlers: [privacyRequestRateLimiter, createPublicPrivacyRequestController] },
+  { method: "POST", url: "/api/site-visits", handlers: [siteVisitRateLimiter, collectSiteVisitController] },
+  { method: "POST", url: "/api/site-visits/revoke", handlers: [siteVisitRateLimiter, revokeSiteVisitController] },
   { method: "GET", url: "/api/mobilization/actions", handlers: [listMobilizationActionsController] },
   {
     method: "POST",

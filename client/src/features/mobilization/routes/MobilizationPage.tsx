@@ -27,6 +27,8 @@ export function MobilizationPage() {
     .map((action) => action.responseCount)
     .filter((count): count is number => count !== null)
   const totalResponses = approvedResponseCounts.reduce((total, count) => total + count, 0)
+  // Fara actiuni publicate nu afisam contoare si filtre cu 0: pagina ar parea abandonata.
+  const hasNoActions = !loading && !error && actions.length === 0
 
   useEffect(() => {
     if (!selectedAction) return
@@ -48,22 +50,34 @@ export function MobilizationPage() {
       <section className="mobilization-hero">
         <div>
           <div className="hero-kicker">Centrul de mobilizare PCS</div>
-          <h1>Nu doar urmărești. Alegi o acțiune și te implici.</h1>
+          <h1>
+            {hasNoActions ? 'Acțiunile PCS sunt în pregătire.' : 'Nu doar urmărești. Alegi o acțiune și te implici.'}
+          </h1>
           <p className="lead">
-            Confirmă prezența la evenimente, intră într-o campanie, preia o sarcină, semnează o petiție sau
-            contribuie la o consultare. Fiecare răspuns ajunge la echipa și tema potrivită.
+            {hasNoActions
+              ? 'Momentan nu sunt activități publicate. Contactează echipa PCS pentru a afla ce urmează sau vezi pașii de aderare.'
+              : 'Confirmă prezența la evenimente, intră într-o campanie, preia o sarcină, semnează o petiție sau contribuie la o consultare. Fiecare răspuns ajunge la echipa și tema potrivită.'}
           </p>
           <div className="hero-actions">
-            <a className="btn primary" href="#actiuni">Alege o acțiune</a>
+            {hasNoActions ? (
+              <Link className="btn primary" to="/contact#coordonate">Contactează echipa PCS</Link>
+            ) : (
+              <a className="btn primary" href="#actiuni">Alege o acțiune</a>
+            )}
             <Link className="btn" to="/contact#aderare">Aderă la PCS</Link>
           </div>
         </div>
         <aside className="mobilization-hero__summary" aria-label="Mobilizarea PCS pe scurt">
-          <div><strong>{actions.length}</strong><span>acțiuni deschise</span></div>
-          <div>
-            <strong>{approvedResponseCounts.length > 0 ? totalResponses : '—'}</strong>
-            <span>{approvedResponseCounts.length > 0 ? 'răspunsuri validate editorial' : 'indicator în curs de validare'}</span>
-          </div>
+          {hasNoActions ? (
+            <div className="mobilization-hero__soon">
+              <span>Acțiunile noi vor fi publicate aici, organizate pe județe.</span>
+            </div>
+          ) : (
+            <div><strong>{actions.length}</strong><span>{actions.length === 1 ? 'acțiune deschisă' : 'acțiuni deschise'}</span></div>
+          )}
+          {approvedResponseCounts.length > 0 ? (
+            <div><strong>{totalResponses}</strong><span>răspunsuri validate editorial</span></div>
+          ) : null}
           <p>Aderarea și participarea punctuală sunt fluxuri separate.</p>
         </aside>
       </section>
@@ -92,6 +106,7 @@ export function MobilizationPage() {
           <p>Poți participa la o singură acțiune fără să depui automat o cerere de aderare la partid.</p>
         </div>
 
+        {hasNoActions ? null : (
         <div className="mobilization-filters" role="group" aria-label="Filtrează acțiunile">
           {filterOrder.map((item) => {
             const count = item === 'all' ? actions.length : actions.filter((action) => action.type === item).length
@@ -111,10 +126,25 @@ export function MobilizationPage() {
             )
           })}
         </div>
+        )}
 
         {loading ? <p className="mobilization-state">Se încarcă acțiunile deschise…</p> : null}
         {error ? <p className="alert error">{error}</p> : null}
-        {!loading && !error && filteredActions.length === 0 ? (
+        {hasNoActions ? (
+          <div className="mobilization-state">
+            <strong>Ce poți face între timp</strong>
+            <p>
+              Evenimentele, campaniile, petițiile și consultările vor apărea aici. Între timp, poți contacta echipa PCS,
+              citi programul sau depune o cerere de aderare.
+            </p>
+            <div className="hero-actions">
+              <Link className="btn primary" to="/contact#coordonate">Contactează echipa PCS</Link>
+              <Link className="btn" to="/contact#aderare">Aderă la PCS</Link>
+              <Link className="btn" to="/documente/program-politic">Citește programul</Link>
+            </div>
+          </div>
+        ) : null}
+        {!loading && !error && !hasNoActions && filteredActions.length === 0 ? (
           <div className="mobilization-state">
             <strong>Nu există momentan acțiuni în această categorie.</strong>
             <p>Poți selecta alt filtru sau poți contacta organizația din județul tău.</p>

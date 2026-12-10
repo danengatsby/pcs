@@ -159,4 +159,14 @@ describe('MobilizationPage', () => {
     expect(screen.getByRole('button', { name: 'Înscrie-mă pe lista de așteptare' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Confirmă prezența' })).not.toBeInTheDocument()
   })
+
+  it('hides zero counters and filters when no action is published', () => {
+    vi.mocked(useMobilizationActions).mockReturnValue({ actions: [], loading: false, error: null })
+    render(<MemoryRouter><MobilizationPage /></MemoryRouter>)
+    expect(screen.getByText('Primele acțiuni PCS sunt în pregătire.')).toBeInTheDocument()
+    expect(screen.queryByText('acțiuni deschise')).not.toBeInTheDocument()
+    expect(screen.queryByText('indicator în curs de validare')).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Filtrează acțiunile' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: 'Aderă la PCS' }).length).toBeGreaterThan(0)
+  })
 })

@@ -155,6 +155,8 @@ export const env = {
   authTokenAudience: readAuthTokenAudience(),
   authMfaEncryptionKey: readAuthMfaEncryptionKey(nodeEnv),
   authPublicAdminEnabled: readBooleanFlag(process.env.AUTH_PUBLIC_ADMIN_ENABLED, false),
+  // Second factor (TOTP) for nominal administrators. Disabling it means password-only admin sign-in.
+  authAdminMfaRequired: readBooleanFlag(process.env.AUTH_ADMIN_MFA_REQUIRED, true),
   authRefreshEnabled,
   authRefreshTtlSeconds,
   authRefreshStore,

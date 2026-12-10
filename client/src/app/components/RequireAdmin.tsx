@@ -11,7 +11,7 @@ export function RequireAdmin({ children, roles }: { children: ReactNode; roles?:
     return <div>Se încarcă...</div>
   }
 
-  if (!user) return <Navigate to="/auth/signin" replace />
+  if (!user) return <Navigate to="/auth/signin?acces=admin" replace />
 
   if (!hasAdminAccess(user.role)) return <Navigate to="/" replace />
   if (roles && !roles.includes(user.role)) return <Navigate to="/admin/volunteers" replace />

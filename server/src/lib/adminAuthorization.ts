@@ -37,6 +37,8 @@ const nationalCapabilities = new Set<AdminCapability>([
   "content.read",
   "content.write",
   "audit.read",
+  "privacy.requests",
+  "site.visits.read",
   "notifications.test",
   "executive.targets",
   "organization.create",

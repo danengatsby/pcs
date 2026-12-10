@@ -2,6 +2,7 @@ export {
   incrementAuthFailure,
   incrementEmailFailure,
   incrementRefreshFailure,
+  recordNewsAutoImport,
   isAuthFailureCode,
   normalizeRouteLabel,
   observeHttpRequestDuration,

@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "status": "draft",
+  "approvedBy": null,
+  "approvedAt": null,
+  "legalHoldProcedure": null,
+  "classes": {
+    "user_accounts": null,
+    "authentication_security_events": null,
+    "volunteer_applications": null,
+    "membership_records_and_events": null,
+    "political_activity_and_interests": null,
+    "membership_financial_records": null,
+    "communication_consents_and_dispatches": null,
+    "member_documents": null,
+    "arbitration_records": null,
+    "administrative_audit": null,
+    "notification_outbox": null,
+    "media_assets": null,
+    "rights_requests": null,
+    "website_analytics_visits": null,
+    "backups": null
+  }
+}

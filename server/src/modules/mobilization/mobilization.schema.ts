@@ -35,7 +35,7 @@ export const mobilizationResponseSchema = z.object({
   whatsappConsent: z.boolean().optional().default(false),
   consentVersion: z.literal("mobilizare-v2").optional().default("mobilizare-v2"),
   privacyConsent: z.literal(true, {
-    errorMap: () => ({ message: "Acordul privind prelucrarea datelor este obligatoriu." }),
+    error: "Acordul privind prelucrarea datelor este obligatoriu.",
   }),
   website: z.string().trim().max(2048).optional().default(""),
 }).strict().superRefine((value, context) => {

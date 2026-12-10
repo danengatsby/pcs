@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../../generated/prisma/client.js";
 import { recordAdminAudit } from "../../lib/adminAudit.js";
 import { prisma, getAdminDemoPrisma } from "../../lib/prisma.js";
 import type { UserRole } from "../../lib/authToken.js";
@@ -11,7 +11,7 @@ import type {
 
 const organizerRoles: UserRole[] = ["CONSILIER", "SECRETAR", "VICEPRESEDINTE", "PRESEDINTE"];
 
-const membershipInclude = Prisma.validator<Prisma.MembershipRecordInclude>()({
+const membershipInclude = {
   user: {
     select: {
       id: true,
@@ -67,7 +67,7 @@ const membershipInclude = Prisma.validator<Prisma.MembershipRecordInclude>()({
       },
     },
   },
-});
+} satisfies Prisma.MembershipRecordInclude;
 
 type MembershipWithRelations = Prisma.MembershipRecordGetPayload<{
   include: typeof membershipInclude;

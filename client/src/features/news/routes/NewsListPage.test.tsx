@@ -79,7 +79,10 @@ describe('NewsListPage', () => {
       </MemoryRouter>
     )
 
-    expect(screen.getByText('Nu există publicații disponibile momentan.')).toBeInTheDocument()
+    expect(screen.getByText(/Nu există încă publicații/)).toBeInTheDocument()
+    expect(screen.getByText('Primele materiale apar aici în curând.')).toBeInTheDocument()
+    expect(screen.queryByText(/materiale publicate de PCS/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Secțiuni editoriale' })).not.toBeInTheDocument()
   })
 
   it('links to news detail pages', () => {

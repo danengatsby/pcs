@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useNews } from '../hooks/useNews'
 import { NewsPanels } from '../components/NewsPanels'
 import { groupNewsByEditorialSection, newsEditorialSections } from '../editorialSections'
@@ -6,6 +7,8 @@ export function NewsListPage() {
   const { items, loading, error } = useNews()
   const groupedItems = groupNewsByEditorialSection(items)
   const pcsItemsCount = groupedItems.positions.length + groupedItems.local.length + groupedItems.releases.length
+  // Fara publicatii nu afisam contoare de 0: pagina ar parea abandonata.
+  const isEmpty = !loading && !error && items.length === 0
 
   return (
     <div className="news-hub">
@@ -18,6 +21,17 @@ export function NewsListPage() {
             întotdeauna cine vorbește și de unde vine informația.
           </p>
         </div>
+        {isEmpty ? (
+          <aside className="news-hub__summary news-hub__summary--soon" aria-label="Primele publicații">
+            <p>
+              <strong>Primele materiale apar aici în curând.</strong>
+              Până atunci, află ce susține PCS din documentele oficiale.
+            </p>
+            <Link className="btn primary" to="/documente/program-politic">Citește programul</Link>
+            <Link className="btn" to="/manifest">Citește manifestul</Link>
+            <Link className="btn" to="/contact#coordonate">Contactează PCS</Link>
+          </aside>
+        ) : (
         <aside className="news-hub__summary" aria-label="Rezumat editorial">
           <div>
             <strong>{pcsItemsCount}</strong>
@@ -28,25 +42,29 @@ export function NewsListPage() {
             <span>{groupedItems.press.length === 1 ? 'informație din sursă externă' : 'informații din surse externe'}</span>
           </div>
         </aside>
+        )}
       </section>
 
+      {isEmpty ? null : (
       <nav className="news-hub__directory" aria-label="Secțiuni editoriale">
         {newsEditorialSections.map((section) => (
           <a key={section.key} href={`#${section.key}`} className={`news-directory-card is-${section.key}`}>
             <span>{section.kicker}</span>
             <strong>{section.label}</strong>
-            <small>
-              {groupedItems[section.key].length} {groupedItems[section.key].length === 1 ? 'articol' : 'articole'}
-            </small>
+            {groupedItems[section.key].length > 0 ? (
+              <small>
+                {groupedItems[section.key].length} {groupedItems[section.key].length === 1 ? 'articol' : 'articole'}
+              </small>
+            ) : (
+              <small>în curând</small>
+            )}
           </a>
         ))}
       </nav>
+      )}
 
       {loading ? <p className="news-hub__state">Se încarcă publicațiile…</p> : null}
       {error ? <p className="alert error">Publicațiile nu au putut fi încărcate: {error}</p> : null}
-      {!loading && !error && items.length === 0 ? (
-        <p className="news-hub__state">Nu există publicații disponibile momentan.</p>
-      ) : null}
 
       {!loading && !error && items.length > 0 ? (
         <div className="news-streams">

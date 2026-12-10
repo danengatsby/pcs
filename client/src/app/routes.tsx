@@ -7,6 +7,9 @@ import RequireAdmin from './components/RequireAdmin'
 import { AdminLayout } from '@features/adminShell/AdminLayout'
 import { AdminHomePage, RequireCapability } from '@features/adminShell/AdminPages'
 import { CommunicationsPage } from '@features/adminShell/CommunicationsPage'
+import { PrivacyRequestsPage } from '@features/adminPrivacy/PrivacyRequestsPage'
+import { SiteVisitsPage } from '@features/siteVisits/SiteVisitsPage'
+import { SiteVisitConsent } from '@features/siteVisits/SiteVisitConsent'
 import {
   loadAdminMembersDashboardPage,
   loadAuthPolicyPage,
@@ -65,6 +68,8 @@ const AuthPolicyPage = lazyNamed(loadAuthPolicyPage, 'AuthPolicyPage')
 const SigninPage = lazyNamed(loadSigninPage, 'SigninPage')
 const AdminActivationPage = lazyNamed(() => import('@features/auth/routes/AdminActivationPage'), 'AdminActivationPage')
 const AdminDirectLoginPage = lazyNamed(() => import('@features/auth/routes/AdminDirectLoginPage'), 'AdminDirectLoginPage')
+const PasswordResetPages = lazyNamed(() => import('@features/auth/routes/PasswordResetPage'), 'PasswordResetRequestPage')
+const PasswordResetCompletePage = lazyNamed(() => import('@features/auth/routes/PasswordResetPage'), 'PasswordResetCompletePage')
 const UserProfilePage = lazyNamed(loadUserProfilePage, 'UserProfilePage')
 const ContactPage = lazyNamed(loadContactPage, 'ContactPage')
 const ExecutiveDashboardPage = lazyNamed(loadExecutiveDashboardPage, 'ExecutiveDashboardPage')
@@ -83,7 +88,7 @@ const ParliamentaryPage = lazyNamed(() => import('@features/adminRecords/Parliam
 export const router = createBrowserRouter([
   {
     path: '/manifest',
-    element: renderRoute(<ManifestPage />),
+    element: <>{renderRoute(<ManifestPage />)}<SiteVisitConsent /></>,
     errorElement: routeErrorElement,
   },
   {
@@ -100,6 +105,8 @@ export const router = createBrowserRouter([
       { path: '/documente/:documentSlug', element: renderRoute(<DocumentPage />) },
       { path: '/auth/policy', element: renderRoute(<AuthPolicyPage />) },
       { path: '/auth/signin', element: renderRoute(<SigninPage />) },
+      { path: '/auth/password-reset', element: renderRoute(<PasswordResetPages />) },
+      { path: '/auth/password-reset/complete', element: renderRoute(<PasswordResetCompletePage />) },
       { path: '/auth/activate', element: renderRoute(<AdminActivationPage />) },
       { path: '/auth/direct', element: renderRoute(<AdminDirectLoginPage />) },
       {
@@ -125,6 +132,8 @@ export const router = createBrowserRouter([
           { path: 'volunteers', element: <RequireCapability capability="recruitment.read">{renderRoute(<VolunteersAdminPage />)}</RequireCapability> },
           { path: 'congresses', element: <RequireCapability capability="congress.read">{renderRoute(<CongressPage />)}</RequireCapability> },
           { path: 'arbitration', element: <RequireCapability capability="arbitration.read">{renderRoute(<ArbitrationPage />)}</RequireCapability> },
+          { path: 'privacy-requests', element: <RequireCapability capability="privacy.requests">{renderRoute(<PrivacyRequestsPage />)}</RequireCapability> },
+          { path: 'site-visits', element: <RequireCapability capability="site.visits.read">{renderRoute(<SiteVisitsPage />)}</RequireCapability> },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

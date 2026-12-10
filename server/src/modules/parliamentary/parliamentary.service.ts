@@ -1,4 +1,4 @@
-import { Prisma, type ParliamentaryItem } from "@prisma/client";
+import { Prisma, type ParliamentaryItem } from "../../generated/prisma/client.js";
 import { prisma } from "../../lib/prisma.js";
 import { recordAdminAudit } from "../../lib/adminAudit.js";
 import { buildAdminAccessContext, type AdminAccessContext } from "../../lib/adminAuthorization.js";

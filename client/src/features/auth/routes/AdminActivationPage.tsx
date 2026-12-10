@@ -7,7 +7,7 @@ import { authStorage } from '@react/shared/auth/authStorage'
 import { useAuth } from '../context'
 import type { AuthSessionResponse } from '../types'
 
-type Enrollment = { fullName: string; email: string; secret: string; qrDataUrl: string; expiresAt: string }
+type Enrollment = { fullName: string; email: string; secret?: string; qrDataUrl?: string; expiresAt: string; requiresMfa?: boolean }
 
 export function AdminActivationPage(): JSX.Element {
   const [token] = useState(readAdminActivationToken)
@@ -19,6 +19,8 @@ export function AdminActivationPage(): JSX.Element {
   const [mfaCode, setMfaCode] = useState('')
   const { reload } = useAuth()
   const navigate = useNavigate()
+  const requiresMfa = enrollment?.requiresMfa ?? true
+  const passwordLabel = requiresMfa ? '1. Alege parola' : 'Alege parola'
 
   useEffect(() => {
     if (!token) return
@@ -37,7 +39,7 @@ export function AdminActivationPage(): JSX.Element {
     if (busy || !enrollment) return
     setBusy(true)
     setError('')
-    const result = await apiPost<AuthSessionResponse>('/api/auth/admin-activation/complete', { token, password, mfaCode })
+    const result = await apiPost<AuthSessionResponse>('/api/auth/admin-activation/complete', { token, password, ...(enrollment.requiresMfa === false ? {} : { mfaCode }) })
     if (!result.ok) {
       setError(result.error.message)
       setMfaCode('')
@@ -62,18 +64,18 @@ export function AdminActivationPage(): JSX.Element {
       {enrollment ? <form className="signin-form" onSubmit={event => { void activate(event) }}>
         <p><strong>{enrollment.fullName}</strong><br />{enrollment.email}</p>
         <Input id="activation-email" label="Email" type="email" value={enrollment.email} autoComplete="username" readOnly />
-        <Input id="activation-password" aria-label="1. Alege parola" label="1. Alege parola" type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete="new-password" minLength={10} maxLength={128} required disabled={busy} hint="Minimum 10 caractere, cu literă mare, literă mică, cifră și simbol." />
-        <div>
+        <Input id="activation-password" aria-label={passwordLabel} label={passwordLabel} type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete="new-password" minLength={6} maxLength={128} required disabled={busy} hint="Minimum 6 caractere, cu cel puțin o literă și o cifră." />
+        {requiresMfa ? <div>
           <h2 style={{ fontSize: '1.2rem' }}>2. Scanează codul cu aplicația de autentificare</h2>
           <p>Pe telefon, deschide aplicația de autentificare, adaugă un cont și scanează acest cod. Configurarea se face o singură dată.</p>
-          <img src={enrollment.qrDataUrl} alt="Cod QR pentru configurarea autentificării PCS" width={320} height={320} style={{ display: 'block', maxWidth: '100%', height: 'auto', margin: '0 auto' }} />
+          {enrollment.qrDataUrl ? <img src={enrollment.qrDataUrl} alt="Cod QR pentru configurarea autentificării PCS" width={320} height={320} style={{ display: 'block', maxWidth: '100%', height: 'auto', margin: '0 auto' }} /> : null}
           <details><summary>Configurez de pe același telefon / introduc cheia manual</summary>
             <p>Copiază cheia în aplicația de autentificare. Alege un cont bazat pe timp (TOTP).</p>
-            <code style={{ display: 'block', overflowWrap: 'anywhere', userSelect: 'all', padding: 12 }}>{enrollment.secret}</code>
+            <code style={{ display: 'block', overflowWrap: 'anywhere', userSelect: 'all', padding: 12 }}>{enrollment.secret ?? ''}</code>
           </details>
-        </div>
-        <Input id="activation-mfa" label="3. Introdu codul de 6 cifre" value={mfaCode} onChange={event => setMfaCode(event.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={busy} />
-        <Button type="submit" disabled={busy || mfaCode.length !== 6}>{busy ? 'Se activează...' : 'Activează și intră în cont'}</Button>
+        </div> : null}
+        {requiresMfa ? <Input id="activation-mfa" label="3. Introdu codul de 6 cifre" value={mfaCode} onChange={event => setMfaCode(event.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={busy} /> : null}
+        <Button type="submit" disabled={busy || (requiresMfa && mfaCode.length !== 6)}>{busy ? 'Se activează...' : 'Activează și intră în cont'}</Button>
       </form> : null}
       {!loading && !enrollment && !busy ? <p><Link to="/auth/signin">Am activat deja contul — autentificare</Link></p> : null}
     </section>

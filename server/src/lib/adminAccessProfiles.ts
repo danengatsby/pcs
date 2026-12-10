@@ -14,15 +14,15 @@ export const adminCapabilities = [
   "organization.update", "organization.mandate", "organization.objective", "congress.read", "congress.manage", "congress.vote",
   "arbitration.read", "arbitration.manage", "arbitration.adjudicate", "executive.read", "executive.targets",
   "mobilization.read", "mobilization.manage", "communication.preview", "communication.dispatch",
-  "content.read", "content.write", "audit.read", "notifications.test", "finance.read", "finance.manage", "parliamentary.read", "parliamentary.manage",
+  "content.read", "content.write", "audit.read", "privacy.requests", "site.visits.read", "notifications.test", "finance.read", "finance.manage", "parliamentary.read", "parliamentary.manage",
 ] as const;
 export type AdminCapability = typeof adminCapabilities[number];
 
 // Profiles replace the political role's permissions; they never add unrelated
 // registries. Treasury and parliamentary operations require explicit assignment.
 export const profileCapabilities: Record<AdminProfile, readonly AdminCapability[]> = {
-  leadership: adminCapabilities.filter((capability) => !["arbitration.", "finance.", "parliamentary."].some((prefix) => capability.startsWith(prefix))),
-  secretariat: ["workspace.read", "recruitment.read", "recruitment.export", "recruitment.manage", "membership.read", "membership.validate", "organization.read", "organization.objective", "congress.read", "congress.manage", "congress.vote", "mobilization.read", "mobilization.manage"],
+  leadership: adminCapabilities.filter((capability) => capability !== "privacy.requests" && !["arbitration.", "finance.", "parliamentary."].some((prefix) => capability.startsWith(prefix))),
+  secretariat: ["workspace.read", "recruitment.read", "recruitment.export", "recruitment.manage", "membership.read", "membership.validate", "privacy.requests", "site.visits.read", "organization.read", "organization.objective", "congress.read", "congress.manage", "congress.vote", "mobilization.read", "mobilization.manage"],
   communications: ["workspace.read", "content.read", "content.write", "communication.preview", "communication.dispatch", "notifications.test"],
   treasury: ["workspace.read", "finance.read", "finance.manage"],
   parliamentary: ["workspace.read", "parliamentary.read", "parliamentary.manage"],

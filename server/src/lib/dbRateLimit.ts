@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Request, RequestHandler } from "express";
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../generated/prisma/client.js";
 import { prisma } from "./prisma.js";
 import { AppError } from "./errors.js";
 import type { ErrorCode } from "./errorCodes.js";

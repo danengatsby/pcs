@@ -5,7 +5,8 @@
 - Uploadurile media trec prin validare MIME și scanare ClamAV în producție.
 - Readiness verifică disponibilitatea ClamAV prin `clamd`.
 - Autentificarea, scope-ul teritorial, auditul și rate limiting-ul există deja.
-- Retenția, exportul GDPR și ștergerea/rectificarea datelor nu sunt încă un workflow complet.
+- Există intake public și autentificat, descrierea cererii, registru administrativ, verificare manuală, termen și prelungire declarată, audit, export de acces cu manifest/checksum și evidență internă a acțiunilor și transmiterii atestată de operator; verificarea automată prin email, expedierea efectivă din aplicație și execuția rectificării/ștergerii nu sunt integrate.
+- Există un șablon și validator fail-closed pentru politica de retenție; nu există durate aprobate și nu rulează joburi de ștergere. Vezi `docs/data-retention.md`.
 
 ## Faza 1: Upload security în CI/staging
 
@@ -31,7 +32,10 @@
 
 ## Faza 3: Retenție și anonimizare
 
+- Completează și aprobă `docs/data-retention-policy.template.json`; validatorul `npm run data:retention:validate -- <policy.json>` respinge drafturi și clase incomplete.
+- Până la aprobarea politicii, nu activa ștergeri/anonimizări automate și nu inventa durate.
 - Definește clase de retenție: conturi, voluntari, membri, consimțăminte, documente, audit și outbox.
+- Confirmă inventarul și aprobă perioadele pe categorii folosind `docs/data-retention-proposal.md`; include activități politice/interese, cotizații, solicitări GDPR, securitate și backupuri.
 - Job periodic idempotent care anonimizează sau șterge doar datele eligibile.
 - Păstrează integritatea referențială prin anonimizare înainte de ștergere.
 - Exclude datele cu hold legal și înregistrează motivul excluderii.
@@ -39,8 +43,10 @@
 
 ## Faza 4: Drepturi GDPR
 
-- Endpoint autentificat pentru exportul datelor proprii, cu job asincron pentru volume mari.
-- Manifest de export versionat, checksum și audit al descărcării.
+- Portal autentificat pentru înregistrarea/retragerea solicitărilor și verificarea identității contului.
+- Registru administrativ cu verificare manuală, termen, hold, decizie, audit și export JSON pregătit pentru revizuire; acesta cere rezumatul intern al verificărilor și confirmarea manuală a transmiterii înainte de închidere.
+- Adaugă verificare prin email pentru solicitanții fără cont, expedierea securizată din aplicație și fluxuri de rectificare/ștergere cu execuție controlată și confirmare.
+- Păstrează manifestul exportului versionat, checksum-ul și auditul pregătirii; verifică checksum-ul la livrare.
 - Workflow de rectificare cu validare, aprobare unde este necesar și audit.
 - Workflow de ștergere cu confirmare, perioadă de retenție și anulare controlată.
 - Drepturile administratorilor sunt limitate prin capability și scope teritorial.

@@ -63,6 +63,13 @@ import {
   decideArbitrationCaseController,
   listArbitrationCasesController,
 } from "../../modules/arbitration/arbitration.controller.js";
+import {
+  createManualPrivacyRequestController,
+  listAdminPrivacyRequestsController,
+  prepareAccessExportController,
+  updateAdminPrivacyRequestController,
+} from "../../modules/privacy/privacy.controller.js";
+import { listAdminSiteVisitsController } from "../../modules/siteVisits/siteVisits.controller.js";
 
 const workspaceReadGuard = requireAdminCapability("workspace.read");
 const treasuryReadGuard = requireAdminCapability("finance.read");
@@ -84,6 +91,8 @@ const mobilizationReadGuard = requireAdminCapability("mobilization.read");
 const mobilizationManageGuard = requireAdminCapability("mobilization.manage");
 const communicationPreviewGuard = requireAdminCapability("communication.preview");
 const auditReadGuard = requireAdminCapability("audit.read");
+const privacyRequestsGuard = requireAdminCapability("privacy.requests");
+const siteVisitsReadGuard = requireAdminCapability("site.visits.read");
 const notificationTestGuard = requireAdminCapability("notifications.test");
 const congressReadGuard = requireAdminCapability("congress.read");
 const congressManageGuard = requireAdminCapability("congress.manage");
@@ -120,6 +129,11 @@ const adminAccessHandler: RequestHandler = (_req, res, next) => {
 };
 
 export const adminRoutes: ApiRouteDefinition[] = [
+  { method: "GET", url: "/api/admin/privacy/requests", handlers: [requireAuth, privacyRequestsGuard, listAdminPrivacyRequestsController] },
+  { method: "GET", url: "/api/admin/site-visits", handlers: [requireAuth, siteVisitsReadGuard, listAdminSiteVisitsController] },
+  { method: "POST", url: "/api/admin/privacy/requests", handlers: [requireAuth, privacyRequestsGuard, createManualPrivacyRequestController] },
+  { method: "PATCH", url: "/api/admin/privacy/requests/:id", handlers: [requireAuth, privacyRequestsGuard, updateAdminPrivacyRequestController] },
+  { method: "GET", url: "/api/admin/privacy/requests/:id/access-export", handlers: [requireAuth, privacyRequestsGuard, prepareAccessExportController] },
   { method: "GET", url: "/api/admin/treasury/entries", handlers: [requireAuth, treasuryReadGuard, listTreasuryHandler] },
   { method: "POST", url: "/api/admin/treasury/entries", handlers: [requireAuth, treasuryManageGuard, createTreasuryHandler] },
   { method: "PATCH", url: "/api/admin/treasury/entries/:id", handlers: [requireAuth, treasuryManageGuard, updateTreasuryHandler] },

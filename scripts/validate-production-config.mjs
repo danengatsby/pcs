@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import { execFileSync } from "node:child_process";
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -6,6 +7,7 @@ import { parse } from "dotenv";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const envPath = process.argv[2] ?? path.join(root, "server", ".env");
+const productionRoot = path.resolve(process.env.PCS_PRODUCTION_ROOT ?? path.dirname(path.dirname(envPath)));
 const required = [
   "AUTH_TOKEN_SECRET",
   "AUTH_MFA_ENCRYPTION_KEY",
@@ -61,8 +63,15 @@ function checkClamd(host, port) {
 const values = { ...parse(await fs.readFile(envPath, "utf8")), ...process.env };
 for (const name of required) assertRealValue(values, name);
 if (values.NODE_ENV !== "production") fail("NODE_ENV trebuie să fie production.");
+if (!/^(1|true|yes|on)$/i.test(values.FORCE_HTTPS_UPGRADE?.trim() ?? "")) {
+  fail("FORCE_HTTPS_UPGRADE trebuie activat în production pentru HSTS și upgrade HTTPS.");
+}
 if (!/^[a-f0-9]{64}$/i.test(values.AUTH_MFA_ENCRYPTION_KEY.trim())) fail("AUTH_MFA_ENCRYPTION_KEY trebuie să aibă 64 caractere hexazecimale.");
 if (/^(1|true|yes|on)$/i.test(values.ADMIN_DEMO_DATA_ALLOWED?.trim() ?? "")) fail("Datele demo sunt interzise în producție.");
+// `true` trusts every hop, so the client-supplied X-Forwarded-For decides req.ip and rate limits can be bypassed.
+if (/^(true|yes|on)$/i.test(values.TRUST_PROXY?.trim() ?? "")) {
+  fail("TRUST_PROXY nu poate fi true; folosește adresa proxy-ului, de exemplu 127.0.0.1.");
+}
 if (/(^|[_-])(test|testing|demo|seed)([_-]|$)/i.test(values.POSTGRES_DB.trim())) {
   fail("POSTGRES_DB de producție nu poate avea nume de bază test/demo/seed.");
 }
@@ -84,16 +93,42 @@ if (values.TEST_DATABASE_URL?.trim()) {
 if (values.NEWS_MEDIA_CLAMAV_ENABLED !== "1") fail("ClamAV trebuie activat.");
 if (values.NEWS_MEDIA_CLAMAV_MODE !== "clamd") fail("NEWS_MEDIA_CLAMAV_MODE trebuie să fie clamd.");
 
-const pm2Config = (await import(path.join(root, "ecosystem.config.cjs"))).default;
-const apps = pm2Config.apps.filter((app) => app.name.startsWith("pcs-"));
-if (apps.length !== 3) fail("ecosystem.config.cjs trebuie să definească API și cei doi workeri.");
-for (const app of apps) {
-  for (const name of ["NEWS_MEDIA_CLAMAV_ENABLED", "NEWS_MEDIA_CLAMAV_MODE", "NEWS_MEDIA_CLAMD_HOST", "NEWS_MEDIA_CLAMD_PORT"]) {
-    if (app.env?.[name] !== values[name]) fail(`${app.name}.${name} nu corespunde env-ului production.`);
+function readSystemdProperty(unit, property) {
+  try {
+    return execFileSync("systemctl", ["show", unit, "--property=" + property, "--value", "--no-pager"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    fail("Nu pot citi starea systemd pentru " + unit + ".");
+  }
+}
+
+const systemdUnits = [
+  ["pcs-server.service", "dist/index.js"],
+  ["pcs-email-outbox-worker.service", "dist/scripts/emailOutboxWorker.js"],
+  ["pcs-admin-audit-outbox-worker.service", "dist/scripts/adminAuditOutboxWorker.js"],
+];
+for (const [unit, entrypoint] of systemdUnits) {
+  if (readSystemdProperty(unit, "LoadState") !== "loaded") fail(unit + " nu este încărcat în systemd.");
+  if (readSystemdProperty(unit, "ActiveState") !== "active") fail(unit + " nu este activ.");
+  if (readSystemdProperty(unit, "WorkingDirectory") !== productionRoot) {
+    fail(unit + " trebuie să ruleze cu WorkingDirectory=" + productionRoot + ".");
+  }
+  const execStart = readSystemdProperty(unit, "ExecStart");
+  const releaseRoot = path.join(productionRoot, ".releases", "server") + path.sep;
+  const executablePath = execStart.match(/argv\[\]=[^ ]+\s+([^ ;]+)/)?.[1];
+  if (
+    !executablePath
+    || !executablePath.startsWith(releaseRoot)
+    || !executablePath.endsWith(entrypoint)
+    || !(await fs.stat(executablePath).then((info) => info.isFile()).catch(() => false))
+  ) {
+    fail(unit + " nu pornește artefactul server din .releases.");
   }
 }
 
 const clamavPort = values.CLAMAV_PORT?.trim() || "3310";
 if (clamavPort !== values.NEWS_MEDIA_CLAMD_PORT) fail("CLAMAV_PORT nu corespunde NEWS_MEDIA_CLAMD_PORT.");
 await checkClamd(values.NEWS_MEDIA_CLAMD_HOST, values.NEWS_MEDIA_CLAMD_PORT);
-console.log(`Production config valid: ${envPath}; PM2/Docker/ClamAV sunt sincronizate.`);
+console.log("Production config valid: " + envPath + "; systemd este activ și ClamAV răspunde PONG.");

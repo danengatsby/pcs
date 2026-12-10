@@ -55,33 +55,48 @@ async function readInvitation(client: PoolClient, token: string): Promise<{ user
   return { user, credential };
 }
 
-export async function previewAdminActivation(token: string): Promise<{ fullName: string; email: string; secret: string; uri: string; expiresAt: string }> {
+export type AdminActivationPreview =
+  | { fullName: string; email: string; expiresAt: string; requiresMfa: false }
+  | { fullName: string; email: string; expiresAt: string; requiresMfa: true; secret: string; uri: string };
+
+export async function previewAdminActivation(token: string): Promise<AdminActivationPreview> {
   return withTransaction(async (client) => {
     const { user, credential } = await readInvitation(client, token);
+    const expiresAt = credential.expires_at.toISOString();
+    if (!env.authAdminMfaRequired) {
+      return { fullName: user.fullName, email: user.email, expiresAt, requiresMfa: false };
+    }
     const secret = decryptMfaSecret(credential.encrypted_secret, env.authMfaEncryptionKey, user.id);
     const totp = new TOTP({ issuer: "PCS", label: user.email, secret: Secret.fromBase32(secret), algorithm: "SHA1", digits: 6, period: 30 });
-    return { fullName: user.fullName, email: user.email, secret, uri: totp.toString(), expiresAt: credential.expires_at.toISOString() };
+    return { fullName: user.fullName, email: user.email, secret, uri: totp.toString(), expiresAt, requiresMfa: true };
   });
 }
 
-export async function completeAdminActivation(input: { token: string; password: string; mfaCode: string }): Promise<{ user: UserPublicRow; credentialId: string }> {
+export async function completeAdminActivation(input: { token: string; password: string; mfaCode?: string }): Promise<{ user: UserPublicRow; credentialId: string | null }> {
   const result = await withTransaction(async (client) => {
     const { user, credential } = await readInvitation(client, input.token);
-    if (credential.locked_until && credential.locked_until.getTime() > Date.now()) {return { error: new AppError(429, "AUTH_MFA_LOCKED", "Prea multe coduri incorecte. Încearcă din nou peste 15 minute.") };}
-    const step = validateMfaCode(decryptMfaSecret(credential.encrypted_secret, env.authMfaEncryptionKey, user.id), input.mfaCode);
-    if (step === null || step <= Number(credential.last_step)) {
-      const attempts = (credential.locked_until ? 0 : credential.failed_attempts) + 1;
-      await client.query("UPDATE admin_mfa_credentials SET failed_attempts=$2,locked_until=CASE WHEN $2>=5 THEN NOW()+INTERVAL '15 minutes' ELSE NULL END WHERE user_id=$1", [user.id, attempts]);
-      await auditAdminSecurity(client, { userId: user.id, email: user.email, role: user.role, action: "auth.mfa_failed", details: { phase: "activation" } });
-      return { error: new AppError(attempts >= 5 ? 429 : 403, attempts >= 5 ? "AUTH_MFA_LOCKED" : "AUTH_MFA_INVALID", attempts >= 5 ? "Prea multe coduri incorecte. Încearcă din nou peste 15 minute." : "Cod incorect. Introdu codul curent din aplicația de autentificare.") };
+    let step: number | null = null;
+    if (env.authAdminMfaRequired) {
+      if (credential.locked_until && credential.locked_until.getTime() > Date.now()) {return { error: new AppError(429, "AUTH_MFA_LOCKED", "Prea multe coduri incorecte. Încearcă din nou peste 15 minute.") };}
+      step = validateMfaCode(decryptMfaSecret(credential.encrypted_secret, env.authMfaEncryptionKey, user.id), input.mfaCode ?? "");
+      if (step === null || step <= Number(credential.last_step)) {
+        const attempts = (credential.locked_until ? 0 : credential.failed_attempts) + 1;
+        await client.query("UPDATE admin_mfa_credentials SET failed_attempts=$2,locked_until=CASE WHEN $2>=5 THEN NOW()+INTERVAL '15 minutes' ELSE NULL END WHERE user_id=$1", [user.id, attempts]);
+        await auditAdminSecurity(client, { userId: user.id, email: user.email, role: user.role, action: "auth.mfa_failed", details: { phase: "activation" } });
+        return { error: new AppError(attempts >= 5 ? 429 : 403, attempts >= 5 ? "AUTH_MFA_LOCKED" : "AUTH_MFA_INVALID", attempts >= 5 ? "Prea multe coduri incorecte. Încearcă din nou peste 15 minute." : "Cod incorect. Introdu codul curent din aplicația de autentificare.") };
+      }
     }
     await client.query("UPDATE users SET password_hash=$2 WHERE id=$1", [user.id, await hashPassword(input.password)]);
-    await client.query("UPDATE admin_mfa_credentials SET enabled_at=NOW(),last_step=$2,failed_attempts=0,locked_until=NULL WHERE user_id=$1", [user.id, step]);
     await client.query("DELETE FROM admin_activation_invitations WHERE user_id=$1", [user.id]);
+    if (env.authAdminMfaRequired && step !== null) {
+      await client.query("UPDATE admin_mfa_credentials SET enabled_at=NOW(),last_step=$2,failed_attempts=0,locked_until=NULL WHERE user_id=$1", [user.id, step]);
+    } else {
+      await client.query("DELETE FROM admin_mfa_credentials WHERE user_id=$1", [user.id]);
+    }
     await client.query("DELETE FROM admin_auth_sessions WHERE user_id=$1", [user.id]);
     await client.query("UPDATE auth_refresh_tokens SET revoked_at=COALESCE(revoked_at,NOW()) WHERE user_id=$1", [user.id]);
-    await auditAdminSecurity(client, { userId: user.id, email: user.email, role: user.role, action: "auth.admin_activate", details: { secondFactor: "totp", passwordChosenByHolder: true } });
-    return { user, credentialId: credential.id };
+    await auditAdminSecurity(client, { userId: user.id, email: user.email, role: user.role, action: "auth.admin_activate", details: { secondFactor: env.authAdminMfaRequired ? "totp" : "not_required", passwordChosenByHolder: true } });
+    return { user, credentialId: env.authAdminMfaRequired ? credential.id : null };
   });
   if (result.error) {throw result.error;}
   return { user: result.user!, credentialId: result.credentialId! };
