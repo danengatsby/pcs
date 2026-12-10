@@ -272,6 +272,6 @@ for path in /api/health/live /api/health/ready /api-docs.json; do smoke_check "$
 smoke_check_frontend
 
 log "Rulez verificarea sintetică a interfeței publice."
-PCS_SMOKE_BASE_URL="$api_url" npm run test:synthetic:public
+TMPDIR="${PCS_SMOKE_TMPDIR:-/var/tmp}" PCS_SMOKE_BASE_URL="$api_url" npm run test:synthetic:public
 
 log "Deploy production systemd finalizat: $release_id"

@@ -22,7 +22,7 @@ try {
     timeout: 10_000,
   });
 
-  const primaryCta = page.getByRole("link", { name: "Citește programul" });
+  const primaryCta = page.getByRole("link", { name: "Citește programul", exact: true });
   await primaryCta.waitFor({ state: "visible", timeout: 10_000 });
 
   const ctaHref = await primaryCta.getAttribute("href");

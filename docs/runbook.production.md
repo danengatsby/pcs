@@ -140,7 +140,7 @@ Bundle-ul trebuie sa raspunda cu `application/javascript`, iar asset-ul inexiste
 Verificarea browser poate fi reluata separat cu:
 
 ```bash
-PCS_SMOKE_BASE_URL=https://pcsen.online npm run test:synthetic:public
+TMPDIR=/var/tmp PCS_SMOKE_BASE_URL=https://pcsen.online npm run test:synthetic:public
 ```
 
 Verificari functionale manuale:
