@@ -120,6 +120,7 @@ export const createOrganizationObjectiveSchema = z.object({
   currentValue: z.coerce.number().finite().min(0).max(1_000_000_000).optional().default(0),
   unit: z.string().trim().min(1).max(40).optional().default("număr"),
   dueDate: isoDateSchema,
+  responsibleUserId: z.string().regex(/^[1-9]\d*$/).nullable().optional(),
   status: z.enum(objectiveStatuses).optional().default("planned"),
 }).strict();
 
@@ -131,6 +132,7 @@ export const updateOrganizationObjectiveSchema = z.object({
   currentValue: z.coerce.number().finite().min(0).max(1_000_000_000).optional(),
   unit: z.string().trim().min(1).max(40).optional(),
   dueDate: isoDateSchema.optional(),
+  responsibleUserId: z.string().regex(/^[1-9]\d*$/).nullable().optional(),
   status: z.enum(objectiveStatuses).optional(),
 }).strict().refine((value) => Object.keys(value).length > 0, "Trimite cel puțin un câmp de actualizat.");
 

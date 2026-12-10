@@ -5,7 +5,7 @@ import { requireAdminAccess, territoryScopeLabel } from "../../lib/adminAuthoriz
 import { sendSuccess } from "../../lib/http.js";
 import { env } from "../../lib/env.js";
 import { adminProfileLabels } from "../../lib/adminAccessProfiles.js";
-import { createTreasuryHandler, listTreasuryHandler, postTreasuryHandler, treasuryHistoryHandler, updateTreasuryHandler, voidTreasuryHandler } from "../../modules/treasury/treasury.controller.js";
+import { createTreasuryHandler, listTreasuryBudgetsHandler, listTreasuryHandler, postTreasuryHandler, saveTreasuryBudgetHandler, treasuryHistoryHandler, updateTreasuryHandler, voidTreasuryHandler } from "../../modules/treasury/treasury.controller.js";
 import { createParliamentaryHandler, listParliamentaryHandler, parliamentaryAssigneesHandler, parliamentaryHistoryHandler, transitionParliamentaryHandler, updateParliamentaryHandler } from "../../modules/parliamentary/parliamentary.controller.js";
 import { getAdminTasksHandler } from "../../modules/admin/handlers/getAdminTasks.js";
 import { listInterventionsController, listExpirationsController, updateExpirationController } from "../../modules/executiveDashboard/interventions.controller.js";
@@ -135,6 +135,8 @@ export const adminRoutes: ApiRouteDefinition[] = [
   { method: "PATCH", url: "/api/admin/privacy/requests/:id", handlers: [requireAuth, privacyRequestsGuard, updateAdminPrivacyRequestController] },
   { method: "GET", url: "/api/admin/privacy/requests/:id/access-export", handlers: [requireAuth, privacyRequestsGuard, prepareAccessExportController] },
   { method: "GET", url: "/api/admin/treasury/entries", handlers: [requireAuth, treasuryReadGuard, listTreasuryHandler] },
+  { method: "GET", url: "/api/admin/treasury/budgets", handlers: [requireAuth, treasuryReadGuard, listTreasuryBudgetsHandler] },
+  { method: "POST", url: "/api/admin/treasury/budgets", handlers: [requireAuth, treasuryManageGuard, saveTreasuryBudgetHandler] },
   { method: "POST", url: "/api/admin/treasury/entries", handlers: [requireAuth, treasuryManageGuard, createTreasuryHandler] },
   { method: "PATCH", url: "/api/admin/treasury/entries/:id", handlers: [requireAuth, treasuryManageGuard, updateTreasuryHandler] },
   { method: "POST", url: "/api/admin/treasury/entries/:id/post", handlers: [requireAuth, treasuryManageGuard, postTreasuryHandler] },

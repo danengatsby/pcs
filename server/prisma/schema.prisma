@@ -37,6 +37,9 @@ model User {
   membershipsCreated      MembershipRecord[]              @relation("MembershipCreatedBy")
   membershipsUpdated      MembershipRecord[]              @relation("MembershipUpdatedBy")
   membershipEvents        MembershipEvent[]               @relation("MembershipEventActor")
+  ownedOrganizationObjectives OrganizationObjective[]     @relation("OrganizationObjectiveOwner")
+  treasuryBudgetsCreated  TreasuryBudget[]                @relation("TreasuryBudgetCreatedBy")
+  treasuryBudgetsUpdated  TreasuryBudget[]                @relation("TreasuryBudgetUpdatedBy")
 
   @@map("users")
 }
@@ -188,6 +191,7 @@ model Volunteer {
   followUpAt         DateTime?         @map("follow_up_at") @db.Timestamptz(6)
   reminderAt         DateTime?         @map("reminder_at") @db.Timestamptz(6)
   lastContactAt      DateTime?         @map("last_contact_at") @db.Timestamptz(6)
+  firstContactAt     DateTime?         @map("first_contact_at") @db.Timestamptz(6)
   contactChannel     String?           @map("contact_channel") @db.VarChar(30)
   crmPriority        String            @default("medie") @map("crm_priority") @db.VarChar(20)
   rejectionReason    String            @default("") @map("rejection_reason") @db.Text
@@ -376,6 +380,7 @@ model Organization {
   mandateDecisions    OrganizationMandateDecision[]
   arbitrationCases    ArbitrationCase[]
   objectives          OrganizationObjective[]
+  treasuryBudgets     TreasuryBudget[]
   memberships         MembershipRecord[]
   approvedMemberships MembershipRecord[]              @relation("MembershipApprovalOrganization")
   createdAt           DateTime                        @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -448,6 +453,8 @@ model OrganizationObjective {
   id             BigInt       @id @default(autoincrement()) @db.BigInt
   organizationId String       @map("organization_id") @db.VarChar(80)
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  responsibleUserId BigInt?   @map("responsible_user_id") @db.BigInt
+  responsibleUser   User?     @relation("OrganizationObjectiveOwner", fields: [responsibleUserId], references: [id], onDelete: SetNull)
   title          String       @db.VarChar(180)
   description    String       @default("") @db.Text
   metricName     String       @default("") @map("metric_name") @db.VarChar(120)
@@ -985,6 +992,27 @@ model TreasuryEntry {
   updatedAt      DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
 
   @@map("treasury_entries")
+}
+
+model TreasuryBudget {
+  id             BigInt       @id @default(autoincrement()) @db.BigInt
+  fiscalYear     Int          @map("fiscal_year")
+  scopeKey       String       @map("scope_key") @db.VarChar(80)
+  organizationId String?      @map("organization_id") @db.VarChar(80)
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  kind           String       @db.VarChar(20)
+  amountCents    BigInt       @map("amount_cents") @db.BigInt
+  version        Int          @default(1)
+  createdBy      BigInt?      @map("created_by") @db.BigInt
+  createdByUser  User?        @relation("TreasuryBudgetCreatedBy", fields: [createdBy], references: [id], onDelete: SetNull)
+  updatedBy      BigInt?      @map("updated_by") @db.BigInt
+  updatedByUser  User?        @relation("TreasuryBudgetUpdatedBy", fields: [updatedBy], references: [id], onDelete: SetNull)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime     @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([fiscalYear, scopeKey, kind])
+  @@index([organizationId, fiscalYear])
+  @@map("treasury_budgets")
 }
 
 model ParliamentaryItem {

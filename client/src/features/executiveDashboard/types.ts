@@ -51,8 +51,62 @@ export type ExecutiveObjective = {
   updatedAt: string
 }
 
+export type ExecutiveOperations = {
+  people: {
+    medianFirstContactHours: number | null
+    firstContactSampleSize: number
+    activeMembers: number
+    suspendedMembers: number
+    unassignedCases: number
+    unassignedMemberships: number
+  }
+  organizations: {
+    activeBranches: number
+    uncoveredCounties: number
+    mandatesExpiring: { days30: number; days60: number; days90: number }
+    mandates: Array<{ organizationId: string; organizationName: string; responsibleName: string; positionTitle: string; dueDate: string }>
+    objectives: Array<{
+      id: string
+      organizationId: string
+      organizationName: string
+      title: string
+      dueDate: string
+      status: string
+      responsibleName: string | null
+    }>
+  }
+  mobilization: {
+    plannedActions: number
+    completedActions: number
+    participants: number
+    attended: number
+    attendanceTracked: number
+    attendanceRate: number
+    pendingReports: number
+    nextActions: Array<{ id: string; title: string; startsAt: string | null; coordinator: string | null; nextStep: string }>
+  }
+  resources: {
+    fiscalYear: number
+    budgetIncome: string
+    budgetExpense: string
+    budgetIncomeSet: boolean
+    budgetExpenseSet: boolean
+    confirmedIncome: string
+    confirmedExpense: string
+    pendingApprovals: number
+    missingDocumentReferences: number
+  }
+  governance: {
+    privacy: { visible: boolean; open: number; overdue: number; dueWithin90Days: number }
+    arbitration: { open: number; overdue: number; dueWithin90Days: number }
+    congresses: { upcoming90Days: number; draftOrUnvalidated: number }
+    backup: { lastVerifiedBackupAt: string | null; lastVerifiedRestoreAt: string | null; offsiteStatus: 'unknown' }
+  }
+}
+
 export type ExecutiveDashboardData = {
   generatedAt: string
+  operations?: ExecutiveOperations
   summary: ExecutiveDashboardSummary
   trends: ExecutiveTrend[]
   counties: ExecutiveCounty[]
@@ -67,10 +121,12 @@ export type ExecutiveDashboardData = {
     uncontactedCases: string
     countiesWithoutResponsible: string
     trends: string
+    firstContactMedian?: string
   }
   access?: {
     scope: string
     national: boolean
+    financeRead?: boolean
   }
 }
 

@@ -2,8 +2,10 @@ import { AppError } from "../../lib/errors.js";
 import type { AdminTerritoryScope } from "../../lib/adminAuthorization.js";
 import {
   readExecutiveDashboardSnapshot,
+  readExecutiveOperationsSnapshot,
   updateExecutiveTarget,
   type ExecutiveTargetRow,
+  type ExecutiveOperationsSnapshot,
 } from "./executiveDashboard.repository.js";
 import type {
   ExecutiveTargetKey,
@@ -72,6 +74,7 @@ function evaluateObjective(currentValue: number, target: ExecutiveTargetRow): {
 
 export async function getExecutiveDashboardService(scope: AdminTerritoryScope): Promise<{
   generatedAt: string;
+  operations: ExecutiveOperationsSnapshot;
   summary: {
     applicationsTotal: number;
     applicationsLast30Days: number;
@@ -101,10 +104,12 @@ export async function getExecutiveDashboardService(scope: AdminTerritoryScope): 
     uncontactedCases: string;
     countiesWithoutResponsible: string;
     trends: string;
+    firstContactMedian: string;
   };
 }> {
   const generatedAt = new Date();
   const snapshot = await readExecutiveDashboardSnapshot(scope, generatedAt);
+  const operations = await readExecutiveOperationsSnapshot(scope, generatedAt);
   const contactRate = calculateRate(snapshot.summary.contactedTotal, snapshot.summary.applicationsTotal);
   const memberConversionRate = calculateRate(snapshot.summary.membersTotal, snapshot.summary.applicationsTotal);
   const currentValues = {
@@ -117,6 +122,7 @@ export async function getExecutiveDashboardService(scope: AdminTerritoryScope): 
 
   return {
     generatedAt: generatedAt.toISOString(),
+    operations,
     summary: {
       ...snapshot.summary,
       contactRate,
@@ -145,6 +151,7 @@ export async function getExecutiveDashboardService(scope: AdminTerritoryScope): 
       uncontactedCases: "Dosare fără niciun contact înregistrat și care nu au ajuns în starea contactat/activ.",
       countiesWithoutResponsible: "Județe fără mandat activ într-o organizație județeană sau locală.",
       trends: "Cohorte lunare: cererile create în luna respectivă și situația lor curentă.",
+      firstContactMedian: "Mediana timpului dintre înregistrarea cererii și primul contact consemnat. Istoricul anterior introducerii câmpului nu poate fi reconstruit; eșantionul este afișat separat.",
     },
   };
 }

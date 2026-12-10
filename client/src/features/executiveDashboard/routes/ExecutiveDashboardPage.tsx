@@ -5,6 +5,7 @@ import { useAuth } from '@features/auth/context'
 import { useExecutiveDashboard } from '../hooks/useExecutiveDashboard'
 import { useUpdateExecutiveTarget } from '../hooks/useUpdateExecutiveTarget'
 import { InterventionsPanel } from '../components/InterventionsPanel'
+import { ExecutiveOperationsPanels } from '../components/ExecutiveOperationsPanels'
 import type {
   ExecutiveDashboardSummary,
   ExecutiveObjective,
@@ -172,6 +173,11 @@ export function ExecutiveDashboardPage() {
       {error ? <div className="alert error">{error}</div> : null}
 
       <nav className="admin-section-links" aria-label="Secțiuni tablou de comandă">
+        <a href="#dashboard-people">Membri și voluntari</a>
+        <a href="#dashboard-organizations">Organizații</a>
+        <a href="#dashboard-mobilization">Mobilizare</a>
+        <a href="#dashboard-resources">Resurse</a>
+        <a href="#dashboard-governance">Guvernanță și continuitate</a>
         <a href="#dashboard-interventions">Intervenții</a>
         <a href="#dashboard-indicators">Indicatori și evoluție</a>
         <a href="#dashboard-territory">Situație teritorială</a>
@@ -179,6 +185,12 @@ export function ExecutiveDashboardPage() {
       </nav>
 
       <div className="admin-section" id="dashboard-interventions"><InterventionsPanel /></div>
+
+      {dashboard?.operations ? <ExecutiveOperationsPanels
+        operations={dashboard.operations}
+        summary={dashboard.summary}
+        canReadFinance={dashboard.access?.financeRead ?? false}
+      /> : null}
 
       <div className="admin-section" id="dashboard-indicators">
       <h2>Indicatori și evoluție</h2>

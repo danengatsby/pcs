@@ -21,6 +21,7 @@ export const getExecutiveDashboardController: RequestHandler = async (_req, res,
       access: {
         scope: territoryScopeLabel(access.scope),
         national: access.scope.national,
+        financeRead: access.capabilities.includes("finance.read"),
       },
     });
   } catch (error) {

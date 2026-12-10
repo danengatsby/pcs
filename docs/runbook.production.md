@@ -185,6 +185,8 @@ npm run db:backup
 
 Comanda folosește `pg_dump` din containerul PostgreSQL, criptează arhiva cu AES-256, verifică arhiva prin `pg_restore --list` și scrie un checksum SHA-256. Scriptul refuză directoare din workspace și fișiere de parolă cu permisiuni prea largi. Copiază apoi arhiva și checksum-ul pe stocarea off-site; păstrarea numai pe hostul aplicației nu protejează împotriva pierderii hostului.
 
+După un backup local verificat, scriptul actualizează atomic starea operațională în `/var/www/pcp-v2/.ops/backup-status.json` (permisiuni `0600`). Restaurarea izolată actualizează aceeași stare numai după ce `pg_restore` s-a încheiat cu succes. Serviciul web citește doar momentele acestor două operații; nu citește arhivele sau parola. Dacă locația diferă, configurează `PCS_OPS_STATUS_FILE` atât pentru serviciu, cât și pentru comenzile de backup/restaurare. Copierea off-site nu este confirmată automat și rămâne de verificat separat.
+
 Exersează restaurarea numai într-o bază izolată nouă, cu nume care include `restore`, `staging` sau `test`:
 
 ```bash

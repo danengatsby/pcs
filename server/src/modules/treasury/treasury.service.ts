@@ -1,10 +1,10 @@
-import { Prisma, type TreasuryEntry } from "../../generated/prisma/client.js";
+import { Prisma, type TreasuryBudget, type TreasuryEntry } from "../../generated/prisma/client.js";
 import { prisma } from "../../lib/prisma.js";
 import { recordAdminAudit } from "../../lib/adminAudit.js";
 import type { AdminAccessContext } from "../../lib/adminAuthorization.js";
 import { AppError } from "../../lib/errors.js";
 import { conflict, requestHash, userNames } from "../admin/workspaceRecords.js";
-import type { TreasuryFields, TreasuryQuery } from "./treasury.schema.js";
+import type { TreasuryBudgetInput, TreasuryFields, TreasuryQuery } from "./treasury.schema.js";
 
 function amountCents(amount: string): bigint {
   const [whole, fraction = ""] = amount.split(".");
@@ -88,4 +88,69 @@ export async function changeTreasury(id: string, version: number, access: AdminA
       details: { fromStatus: current.status, version: version + 1, ...(change.action === "void" ? { reason: change.reason } : change.action === "update" ? { before: { amount: formatCents(current.amountCents), description: current.description, reference: current.reference, occurredOn: current.occurredOn.toISOString().slice(0, 10), kind: current.kind, category: current.category, organizationId: current.organizationId }, after: change.fields } : {}) } }, tx);
     return { id, version: version + 1 };
   });
+}
+
+function budgetDto(row: TreasuryBudget & { organization?: { name: string } | null }) {
+  return {
+    id: row.id.toString(), fiscalYear: row.fiscalYear, organizationId: row.organizationId,
+    organizationName: row.organization?.name ?? null, kind: row.kind,
+    amount: formatCents(row.amountCents), version: row.version, updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+export async function listTreasuryBudgets(fiscalYear: number, access: AdminAccessContext) {
+  const rows = await prisma.treasuryBudget.findMany({
+    where: { fiscalYear, ...(access.scope.national ? {} : { organizationId: { in: access.scope.organizationIds } }) },
+    include: { organization: { select: { name: true } } },
+    orderBy: [{ organizationId: "asc" }, { kind: "asc" }],
+  });
+  return { fiscalYear, rows: rows.map(budgetDto) };
+}
+
+export async function saveTreasuryBudget(input: TreasuryBudgetInput, access: AdminAccessContext) {
+  if (!input.organizationId && !access.scope.national) {
+    throw new AppError(403, "ADMIN_NATIONAL_SCOPE_REQUIRED", "Bugetul național poate fi modificat doar din aria națională.");
+  }
+  if (input.organizationId && !access.scope.national && !access.scope.organizationIds.includes(input.organizationId)) {
+    throw new AppError(403, "ADMIN_TERRITORY_REQUIRED", "Bugetul este în afara ariei organizaționale autorizate.");
+  }
+
+  const scopeKey = input.organizationId ?? "national";
+  const key = { fiscalYear_scopeKey_kind: { fiscalYear: input.fiscalYear, scopeKey, kind: input.kind } };
+  const cents = amountCents(input.amount);
+  try {
+    return await prisma.$transaction(async (tx) => {
+      if (input.organizationId && !await tx.organization.findFirst({
+        where: { id: input.organizationId, status: { in: ["forming", "active"] } }, select: { id: true },
+      })) {
+        throw new AppError(400, "ADMIN_RECORD_INVALID", "Selectează o organizație activă sau în formare.");
+      }
+      const current = await tx.treasuryBudget.findUnique({ where: key });
+      if ((current && current.version !== input.version) || (!current && input.version !== undefined)) {
+        throw conflict();
+      }
+      const actorId = BigInt(access.actor.id);
+      const row = current
+        ? await tx.treasuryBudget.update({
+          where: { id: current.id },
+          data: { amountCents: cents, updatedBy: actorId, version: { increment: 1 }, updatedAt: new Date() },
+          include: { organization: { select: { name: true } } },
+        })
+        : await tx.treasuryBudget.create({
+          data: { fiscalYear: input.fiscalYear, scopeKey, organizationId: input.organizationId, kind: input.kind, amountCents: cents, createdBy: actorId, updatedBy: actorId },
+          include: { organization: { select: { name: true } } },
+        });
+      await recordAdminAudit({
+        actor: { ...access.actor, userId: access.actor.id }, action: "treasury.budget.upsert",
+        targetType: "treasury_budget", targetId: `${input.fiscalYear}:${scopeKey}:${input.kind}`,
+        details: { fiscalYear: input.fiscalYear, organizationId: input.organizationId, kind: input.kind, amount: input.amount, version: row.version },
+      }, tx);
+      return budgetDto(row);
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw conflict();
+    }
+    throw error;
+  }
 }

@@ -276,7 +276,18 @@ function MandateForm({ saving, onSave }: { saving: boolean; onSave: (input: {
   )
 }
 
-function ObjectiveForm({ saving, onSave }: { saving: boolean; onSave: (input: {
+function mandateResponsibleOptions(mandates: OrganizationDetail['mandates'], current?: { userId: string | null; fullName: string | null }) {
+  const active = mandates
+    .filter((mandate) => mandate.status === 'active' && Boolean(mandate.userId) && mandate.startedAt <= today && (!mandate.endedAt || mandate.endedAt >= today))
+    .map((mandate) => ({ value: mandate.userId as string, label: `${mandate.fullName} · ${mandate.positionTitle}` }))
+  if (current?.userId && !active.some((option) => option.value === current.userId)) {
+    active.push({ value: current.userId, label: `${current.fullName ?? 'Responsabil existent'} · mandat neactiv` })
+  }
+  return active
+}
+
+function ObjectiveForm({ saving, mandates, onSave }: { saving: boolean; mandates: OrganizationDetail['mandates']; onSave: (input: {
+  responsibleUserId: string | null
   title: string
   description: string
   metricName: string
@@ -294,11 +305,13 @@ function ObjectiveForm({ saving, onSave }: { saving: boolean; onSave: (input: {
   const [unit, setUnit] = useState('număr')
   const [dueDate, setDueDate] = useState('')
   const [status, setStatus] = useState<ObjectiveStatus>('planned')
+  const [responsibleUserId, setResponsibleUserId] = useState('')
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     try {
       await onSave({
+        responsibleUserId: responsibleUserId || null,
         title,
         description,
         metricName,
@@ -310,6 +323,7 @@ function ObjectiveForm({ saving, onSave }: { saving: boolean; onSave: (input: {
       })
       setTitle('')
       setDescription('')
+      setResponsibleUserId('')
     } catch {
       // Mutation state is rendered by the parent.
     }
@@ -323,6 +337,7 @@ function ObjectiveForm({ saving, onSave }: { saving: boolean; onSave: (input: {
       <Input label="Valoare curentă" type="number" min="0" step="0.01" value={currentValue} onChange={(event) => setCurrentValue(event.target.value)} required />
       <Input label="Unitate" value={unit} onChange={(event) => setUnit(event.target.value)} required />
       <Input label="Termen" type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} required />
+      <Select label="Responsabil" value={responsibleUserId} onChange={(event) => setResponsibleUserId(event.target.value)} options={[{ value: '', label: 'Fără responsabil' }, ...mandateResponsibleOptions(mandates)]} />
       <Select label="Stare" value={status} onChange={(event) => setStatus(event.target.value as ObjectiveStatus)} options={Object.entries(objectiveStatusLabels).map(([value, label]) => ({ value, label }))} />
       <label className="field territorial-org__description"><span>Descriere</span><textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={3} /></label>
       <Button type="submit" variant="primary" loading={saving}>Adaugă obiectiv</Button>
@@ -330,14 +345,16 @@ function ObjectiveForm({ saving, onSave }: { saving: boolean; onSave: (input: {
   )
 }
 
-function ObjectiveCard({ objective, canWrite, saving, onUpdate }: {
+function ObjectiveCard({ objective, canWrite, saving, mandates, onUpdate }: {
   objective: OrganizationObjective
   canWrite: boolean
   saving: boolean
-  onUpdate: (input: { currentValue: number; status: ObjectiveStatus }) => Promise<void>
+  mandates: OrganizationDetail['mandates']
+  onUpdate: (input: { currentValue: number; status: ObjectiveStatus; responsibleUserId?: string | null }) => Promise<void>
 }) {
   const [currentValue, setCurrentValue] = useState(String(objective.currentValue))
   const [status, setStatus] = useState<ObjectiveStatus>(objective.status)
+  const [responsibleUserId, setResponsibleUserId] = useState(objective.responsibleUserId ?? '')
   const progress = objective.targetValue > 0
     ? Math.min(100, Math.round((objective.currentValue / objective.targetValue) * 100))
     : objective.status === 'achieved' ? 100 : 0
@@ -352,14 +369,20 @@ function ObjectiveCard({ objective, canWrite, saving, onUpdate }: {
         <strong>{objective.currentValue} / {objective.targetValue} {objective.unit}</strong>
         <span>Termen: {formatDate(objective.dueDate)}</span>
       </div>
+      <p className={objective.responsibleName ? '' : 'muted'}>Responsabil: {objective.responsibleName ?? 'Neatribuit'}</p>
       <div className="executive-dashboard__progress"><span style={{ width: `${progress}%` }} /></div>
       {objective.description ? <p>{objective.description}</p> : null}
       {canWrite ? (
         <form className="territorial-org__progress-form" onSubmit={(event) => {
           event.preventDefault()
-          void onUpdate({ currentValue: Number(currentValue), status })
+          void onUpdate({
+            currentValue: Number(currentValue),
+            status,
+            ...(responsibleUserId !== (objective.responsibleUserId ?? '') ? { responsibleUserId: responsibleUserId || null } : {}),
+          })
         }}>
           <Input label="Progres curent" type="number" min="0" step="0.01" value={currentValue} onChange={(event) => setCurrentValue(event.target.value)} />
+          <Select label="Responsabil" value={responsibleUserId} onChange={(event) => setResponsibleUserId(event.target.value)} options={[{ value: '', label: 'Fără responsabil' }, ...mandateResponsibleOptions(mandates, { userId: objective.responsibleUserId, fullName: objective.responsibleName })]} />
           <Select label="Stare" value={status} onChange={(event) => setStatus(event.target.value as ObjectiveStatus)} options={Object.entries(objectiveStatusLabels).map(([value, label]) => ({ value, label }))} />
           <Button type="submit" loading={saving}>Actualizează</Button>
         </form>
@@ -450,13 +473,14 @@ function OrganizationDetailPanel({ organization, canEdit, canManageMandates, can
               objective={objective}
               canWrite={canManageObjectives}
               saving={saving}
+              mandates={organization.mandates}
               onUpdate={(input) => onAction({ kind: 'update-objective', id: organization.id, childId: objective.id, input }).then(() => undefined)}
             />
           ))}
         </div>
         {canManageObjectives ? (
           <div className="panel__body">
-            <details className="admin-disclosure"><summary>Definește un obiectiv nou</summary><ObjectiveForm saving={saving} onSave={(input) => onAction({ kind: 'create-objective', id: organization.id, input }).then(() => undefined)} /></details>
+            <details className="admin-disclosure"><summary>Definește un obiectiv nou</summary><ObjectiveForm saving={saving} mandates={organization.mandates} onSave={(input) => onAction({ kind: 'create-objective', id: organization.id, input }).then(() => undefined)} /></details>
           </div>
         ) : null}
       </section>

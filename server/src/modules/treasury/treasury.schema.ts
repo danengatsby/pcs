@@ -22,5 +22,16 @@ export const listTreasurySchema = z.object({
   kind: z.enum(treasuryKinds).optional(), status: z.enum(treasuryStatuses).optional(),
   year: z.coerce.number().int().min(2000).max(2100).optional(),
 });
+export const listTreasuryBudgetsSchema = z.object({
+  fiscalYear: z.coerce.number().int().min(2000).max(2100).default(new Date().getUTCFullYear()),
+}).strict();
+export const upsertTreasuryBudgetSchema = z.object({
+  fiscalYear: z.number().int().min(2000).max(2100),
+  organizationId: z.string().trim().min(1).max(80).nullable(),
+  kind: z.enum(treasuryKinds),
+  amount: z.string().regex(/^(0|[1-9]\d{0,8})(\.\d{1,2})?$/, "Suma trebuie să fie pozitivă, cu maximum două zecimale."),
+  version: versionSchema.optional(),
+}).strict();
 export type TreasuryFields = z.infer<typeof treasuryFieldsSchema>;
 export type TreasuryQuery = z.infer<typeof listTreasurySchema>;
+export type TreasuryBudgetInput = z.infer<typeof upsertTreasuryBudgetSchema>;

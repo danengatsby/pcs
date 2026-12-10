@@ -11,6 +11,8 @@ const statuses: Record<string, string> = { draft: 'Ciornă', posted: 'Confirmat�
 const money = (value: string) => Number(value).toLocaleString('ro-RO', { style: 'currency', currency: 'RON' })
 type Entry = { id: string; organizationId: string | null; organizationName: string | null; kind: string; category: string; amount: string; occurredOn: string; description: string; reference: string; status: string; version: number; createdByName: string; postedByName: string | null; voidReason: string | null }
 type Register = { rows: Entry[]; total: number; totals: { income: string; expense: string; balance: string } }
+type Budget = { id: string; fiscalYear: number; organizationId: string | null; organizationName: string | null; kind: 'income' | 'expense'; amount: string; version: number; updatedAt: string }
+type BudgetRegister = { fiscalYear: number; rows: Budget[] }
 
 export function TreasuryPage() {
   const { access } = useAdminWorkspace()
@@ -18,7 +20,10 @@ export function TreasuryPage() {
   const [filters, setFilters] = useState('')
   const [offset, setOffset] = useState(0)
   const { query, mutation } = useWorkspaceRegister<Register>(basePath, `${filters}&limit=25&offset=${offset}`)
+  const [budgetYear, setBudgetYear] = useState(new Date().getUTCFullYear())
+  const { query: budgetQuery, mutation: budgetMutation } = useWorkspaceRegister<BudgetRegister>('/api/admin/treasury/budgets', `fiscalYear=${budgetYear}`)
   const [editor, setEditor] = useState<{ requestId: string; row?: Entry } | null>(null)
+  const [budgetEditor, setBudgetEditor] = useState<{ organizationId: string | null; kind: 'income' | 'expense'; amount: string; version?: number } | null>(null)
   const [confirmation, setConfirmation] = useState<{ action: 'post' | 'void'; row: Entry } | null>(null)
   const [message, setMessage] = useState('')
 
@@ -34,6 +39,27 @@ export function TreasuryPage() {
       await mutation.mutateAsync({ suffix: editor.row ? `/${editor.row.id}` : '', method: editor.row ? 'PATCH' : 'POST', body })
       setEditor(null); setMessage('Ciorna a fost salvată. Confirmă operațiunea după verificarea documentului.')
     } catch { /* Keep entered values available for correction or retry. */ }
+  }
+  async function saveBudget(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!budgetEditor || budgetMutation.isPending) return
+    const data = new FormData(event.currentTarget)
+    if (!data.has('organizationId')) { setMessage('Așteaptă încărcarea organizațiilor înainte de salvarea bugetului.'); return }
+    const organizationIdValue = String(data.get('organizationId') ?? '')
+    const organizationId = organizationIdValue || null
+    const kind = String(data.get('kind')) as Budget['kind']
+    const existing = budgetQuery.data?.rows.find((row) => row.organizationId === organizationId && row.kind === kind)
+    try {
+      await budgetMutation.mutateAsync({ body: {
+        fiscalYear: budgetYear,
+        organizationId,
+        kind,
+        amount: String(data.get('amount')).replace(',', '.'),
+        ...((budgetEditor.version ?? existing?.version) ? { version: budgetEditor.version ?? existing?.version } : {}),
+      } })
+      setBudgetEditor(null)
+      setMessage('Bugetul anual a fost salvat și jurnalizat.')
+    } catch { /* The current form stays open for correction or retry. */ }
   }
   async function confirm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -67,6 +93,28 @@ export function TreasuryPage() {
     {query.data && !query.isError && <div className="card admin-workspace__panel"><h2>Totaluri confirmate pentru selecția curentă</h2><dl className="admin-register__facts">
       <div><dt>Încasări</dt><dd>{money(query.data.totals.income)}</dd></div><div><dt>Cheltuieli</dt><dd>{money(query.data.totals.expense)}</dd></div><div><dt>Sold</dt><dd>{money(query.data.totals.balance)}</dd></div>
     </dl><p className="muted">Totalurile includ toate paginile selecției. Ciornele și operațiunile anulate nu intră în sold. Acest registru este intern.</p></div>}
+    <section className="card admin-workspace__panel treasury-budget-panel">
+      <header className="admin-register__record-header"><div><h2>Bugete anuale</h2><p className="muted">Planurile se păstrează separat de execuția formată din operațiuni confirmate.</p></div>
+        <div className="admin-register__actions"><label>An bugetar<input type="number" min={2000} max={2100} value={budgetYear} onChange={(event) => setBudgetYear(Number(event.target.value) || new Date().getUTCFullYear())} /></label>
+          {canManage && <button className="btn primary" disabled={budgetMutation.isPending} onClick={() => { setBudgetEditor({ organizationId: null, kind: 'expense', amount: '0.00' }); budgetMutation.reset() }}>Adaugă sau modifică buget</button>}</div>
+      </header>
+      {budgetMutation.isError && <p role="alert">{budgetMutation.error.message}</p>}
+      {budgetEditor && canManage && <form className="admin-register__actions" onSubmit={(event) => void saveBudget(event)}>
+        <fieldset disabled={budgetMutation.isPending}>
+          <OrganizationSelect key={`${budgetYear}:${budgetEditor.organizationId ?? 'national'}`} allowNational defaultValue={budgetEditor.organizationId ?? ''} nationalLabel="Buget național" />
+          <label>Tip buget<select name="kind" value={budgetEditor.kind} onChange={(event) => setBudgetEditor({ ...budgetEditor, kind: event.target.value as Budget['kind'] })}><option value="income">Încasări</option><option value="expense">Cheltuieli</option></select></label>
+          <label>Sumă planificată (RON)<input name="amount" type="number" min="0" max="999999999.99" step="0.01" required value={budgetEditor.amount} onChange={(event) => setBudgetEditor({ ...budgetEditor, amount: event.target.value })} /></label>
+          <div className="admin-register__actions"><button className="btn primary">Salvează bugetul</button><button type="button" className="btn" onClick={() => setBudgetEditor(null)}>Renunță</button></div>
+        </fieldset>
+      </form>}
+      {budgetQuery.isPending ? <p role="status">Se încarcă bugetele…</p> : budgetQuery.isError ? <p role="alert">{budgetQuery.error.message}</p> : budgetQuery.data.rows.length === 0
+        ? <p className="muted">Nu există bugete înregistrate pentru {budgetYear} în aria autorizată.</p>
+        : <div className="admin-register__list">{budgetQuery.data.rows.map((row) => <article key={row.id} className="treasury-budget-row">
+          <div><strong>{row.kind === 'income' ? 'Încasări' : 'Cheltuieli'} · {row.organizationName ?? 'Național'}</strong><small>{row.fiscalYear} · actualizat {new Intl.DateTimeFormat('ro-RO', { dateStyle: 'medium' }).format(new Date(row.updatedAt))}</small></div>
+          <strong>{money(row.amount)}</strong>
+          {canManage && <button className="btn" disabled={budgetMutation.isPending} onClick={() => { setBudgetEditor({ organizationId: row.organizationId, kind: row.kind, amount: row.amount, version: row.version }); budgetMutation.reset() }}>Modifică</button>}
+        </article>)}</div>}
+    </section>
     {message && <p role="status">{message}</p>}{mutation.isError && <p role="alert">{mutation.error.message}</p>}
     {editor && canManage && <form key={editor.requestId} className="card admin-workspace__panel" onSubmit={(event) => void save(event)}>
       <h2>{editor.row ? 'Modifică ciorna' : 'Înregistrează o operațiune'}</h2><fieldset disabled={mutation.isPending}>

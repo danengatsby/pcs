@@ -12,6 +12,7 @@ server/uploads
 # Backupuri locale de producție: pot conține secrete și date personale.
 production-backup/
 production-backups/
+/.ops/
 coverage
 playwright-report
 test-results

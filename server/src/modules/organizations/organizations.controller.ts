@@ -234,7 +234,7 @@ export const createAdminOrganizationObjectiveController: RequestHandler = async 
       actor,
       action: "organization.objective.create",
       organizationId: id,
-      details: { title: payload.title, targetValue: payload.targetValue, dueDate: payload.dueDate },
+      details: { title: payload.title, targetValue: payload.targetValue, dueDate: payload.dueDate, responsibleUserId: payload.responsibleUserId ?? null },
     });
     sendSuccess(res, organization, { status: 201 });
   } catch (error) {
@@ -253,7 +253,7 @@ export const updateAdminOrganizationObjectiveController: RequestHandler = async 
       actor,
       action: "organization.objective.update",
       organizationId: id,
-      details: { objectiveId: childId, changedFields: Object.keys(payload) },
+      details: { objectiveId: childId, changedFields: Object.keys(payload), ...(payload.responsibleUserId !== undefined ? { responsibleUserId: payload.responsibleUserId } : {}) },
     });
     sendSuccess(res, organization);
   } catch (error) {

@@ -44,6 +44,8 @@ export type OrganizationMandate = {
 
 export type OrganizationObjective = {
   id: string
+  responsibleUserId: string | null
+  responsibleName: string | null
   title: string
   description: string
   metricName: string
@@ -121,6 +123,7 @@ export type OrganizationMandateInput = {
 }
 
 export type OrganizationObjectiveInput = {
+  responsibleUserId?: string | null
   title: string
   description?: string
   metricName?: string

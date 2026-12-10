@@ -13,7 +13,7 @@ fail() {
 [[ -n "${PCS_BACKUP_PASSPHRASE_FILE:-}" ]] || fail "Setează PCS_BACKUP_PASSPHRASE_FILE către fișierul privat cu parola de criptare."
 [[ -f "$PCS_BACKUP_PASSPHRASE_FILE" && -s "$PCS_BACKUP_PASSPHRASE_FILE" ]] || fail "Fișierul parolei de backup lipsește sau este gol."
 
-for command_name in docker gpg sha256sum realpath; do
+for command_name in docker gpg sha256sum realpath node; do
   command -v "$command_name" >/dev/null 2>&1 || fail "Lipsește comanda necesară: $command_name."
 done
 
@@ -59,4 +59,8 @@ trap - EXIT
   sha256sum "$archive_name" > "$archive_name.sha256"
 )
 chmod 600 "$archive_path" "$archive_path.sha256"
+if ! PCS_OPS_STATUS_FILE="${PCS_OPS_STATUS_FILE:-/var/www/pcp-v2/.ops/backup-status.json}" \
+  node "$repo_root/scripts/update-ops-status.mjs" backup "$archive_name"; then
+  printf '[backup] WARNING: backupul verificat a fost creat, dar starea operațională nu a putut fi actualizată.\n' >&2
+fi
 printf '[backup] Backup criptat și verificat: %s\n' "$archive_path"

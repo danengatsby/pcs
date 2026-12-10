@@ -123,6 +123,7 @@ export async function runMigrationSmokeChecks(): Promise<void> {
     "public_indicators",
     "regulated_module_gates",
     "financial_transparency_records",
+    "treasury_budgets",
     "electoral_operations",
   ];
 
@@ -145,6 +146,7 @@ export async function runMigrationSmokeChecks(): Promise<void> {
     { tableName: "volunteers", columnName: "crm_priority" },
     { tableName: "volunteers", columnName: "reminder_at" },
     { tableName: "volunteers", columnName: "skill_tags" },
+    { tableName: "volunteers", columnName: "first_contact_at" },
     { tableName: "volunteers", columnName: "is_demo" },
     { tableName: "news", columnName: "source_name" },
     { tableName: "news", columnName: "source_url" },
@@ -167,6 +169,7 @@ export async function runMigrationSmokeChecks(): Promise<void> {
     { tableName: "organization_leadership_mandates", columnName: "started_at" },
     { tableName: "organization_leadership_mandates", columnName: "public_approved_at" },
     { tableName: "organization_objectives", columnName: "current_value" },
+    { tableName: "organization_objectives", columnName: "responsible_user_id" },
     { tableName: "member_documents", columnName: "expires_on" },
     { tableName: "organization_mandate_decisions", columnName: "expires_on" },
     { tableName: "congress_decisions", columnName: "expires_on" },

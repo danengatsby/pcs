@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+repo_root="$(cd "$(dirname "$0")/.." && pwd -P)"
 container_name="${PCS_POSTGRES_CONTAINER:-pcs-postgres}"
 backup_path="${1:-}"
 restore_database="${PCS_RESTORE_DATABASE:-}"
@@ -19,7 +20,7 @@ fail() {
 [[ "$restore_database" =~ (^|_)(restore|staging|test)(_|$) ]] || \
   fail "Baza țintă trebuie să conțină restore, staging sau test în nume."
 
-for command_name in docker gpg sha256sum; do
+for command_name in docker gpg sha256sum node; do
   command -v "$command_name" >/dev/null 2>&1 || fail "Lipsește comanda necesară: $command_name."
 done
 passphrase_mode="$(stat -c '%a' "$PCS_BACKUP_PASSPHRASE_FILE")"
@@ -69,4 +70,8 @@ gpg --batch --quiet --pinentry-mode loopback \
 
 database_created=0
 trap - EXIT
+if ! PCS_OPS_STATUS_FILE="${PCS_OPS_STATUS_FILE:-/var/www/pcp-v2/.ops/backup-status.json}" \
+  node "$repo_root/scripts/update-ops-status.mjs" restore "$backup_name"; then
+  printf '[restore] WARNING: baza izolată a fost restaurată, dar starea operațională nu a putut fi actualizată.\n' >&2
+fi
 printf '[restore] Restaurare verificată în baza izolată %s.\n' "$restore_database"

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../../lib/prisma.js";
+import { AppError } from "../../lib/errors.js";
 import type { AdminTerritoryScope } from "../../lib/adminAuthorization.js";
 import type {
   CreateOrganizationInput,
@@ -95,6 +96,8 @@ const organizationDetailSelect = {
     orderBy: [{ dueDate: "asc" }, { id: "desc" }],
     select: {
       id: true,
+      responsibleUserId: true,
+      responsibleUser: { select: { fullName: true } },
       title: true,
       description: true,
       metricName: true,
@@ -198,6 +201,8 @@ function mapOrganizationDetail(row: OrganizationDetailDbRow) {
     })),
     objectives: row.objectives.map((objective) => ({
       id: objective.id.toString(),
+      responsibleUserId: objective.responsibleUserId?.toString() ?? null,
+      responsibleName: objective.responsibleUser?.fullName ?? null,
       title: objective.title,
       description: objective.description,
       metricName: objective.metricName,
@@ -613,9 +618,13 @@ export async function createOrganizationObjectiveRepository(
   input: CreateOrganizationObjectiveInput
 ) {
   const organization = await getOrganizationValidationRecord(organizationId);
+  if (input.responsibleUserId) {
+    await assertObjectiveResponsible(organizationId, input.responsibleUserId);
+  }
   const row = await prisma.organizationObjective.create({
     data: {
       organizationId,
+      responsibleUserId: input.responsibleUserId ? BigInt(input.responsibleUserId) : null,
       isDemo: organization?.isDemo ?? false,
       title: input.title,
       description: input.description,
@@ -643,6 +652,9 @@ export async function updateOrganizationObjectiveRepository(
   if (!existing) {
     return null;
   }
+  if (input.responsibleUserId) {
+    await assertObjectiveResponsible(organizationId, input.responsibleUserId);
+  }
   await prisma.organizationObjective.update({
     where: { id: existing.id },
     data: {
@@ -653,9 +665,28 @@ export async function updateOrganizationObjectiveRepository(
       ...(input.currentValue !== undefined ? { currentValue: input.currentValue } : {}),
       ...(input.unit !== undefined ? { unit: input.unit } : {}),
       ...(input.dueDate !== undefined ? { dueDate: toDate(input.dueDate) as Date } : {}),
+      ...(input.responsibleUserId !== undefined ? { responsibleUserId: input.responsibleUserId ? BigInt(input.responsibleUserId) : null } : {}),
       ...(input.status !== undefined ? { status: input.status } : {}),
       updatedAt: new Date(),
     },
   });
   return { id: existing.id.toString() };
+}
+
+async function assertObjectiveResponsible(organizationId: string, userId: string): Promise<void> {
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+  const mandate = await prisma.organizationLeadershipMandate.findFirst({
+    where: {
+      organizationId,
+      userId: BigInt(userId),
+      status: "active",
+      startedAt: { lte: today },
+      OR: [{ endedAt: null }, { endedAt: { gte: today } }],
+    },
+    select: { id: true },
+  });
+  if (!mandate) {
+    throw new AppError(400, "ORGANIZATION_OBJECTIVE_OWNER_INVALID", "Responsabilul trebuie să aibă un mandat activ în această organizație.");
+  }
 }

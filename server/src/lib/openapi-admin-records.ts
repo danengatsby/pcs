@@ -21,6 +21,15 @@ export const administrativeRecordsSchemas = {
   TreasuryCreateInput: object({ ...treasury, requestId }), TreasuryUpdateInput: object({ ...treasury, version }),
   TreasuryPostInput: object({ version, confirmed: { type: "boolean", enum: [true] } }),
   TreasuryVoidInput: object({ version, reason: text(2000, 10) }),
+  TreasuryBudgetInput: {
+    type: "object", additionalProperties: false,
+    required: ["fiscalYear", "organizationId", "kind", "amount"],
+    properties: {
+      fiscalYear: { type: "integer", minimum: 2000, maximum: 2100 },
+      organizationId: { ...text(80, 1), nullable: true }, kind: enumeration(treasuryKinds),
+      amount: { type: "string", pattern: "^(0|[1-9]\\d{0,8})(\\.\\d{1,2})?$" }, version,
+    },
+  },
   ParliamentaryCreateInput: object({ ...parliamentary, requestId }), ParliamentaryUpdateInput: object({ ...parliamentary, version }),
   ParliamentaryTransitionInput: object({ version, status: enumeration(parliamentaryStatuses), reason: text(2000, 10) }),
 };
@@ -44,6 +53,10 @@ function operation(operationId: string, summary: string, capability: string, opt
   };
 }
 export const administrativeRecordsPaths = {
+  "/admin/treasury/budgets": {
+    get: operation("listTreasuryBudgets", "Read yearly budgets in the authorized organizational scope", "finance.read", { parameters: [{ name: "fiscalYear", in: "query", schema: { type: "integer", minimum: 2000, maximum: 2100 } }] }),
+    post: operation("saveTreasuryBudget", "Create or update a yearly budget with an optimistic version and audit record", "finance.manage", { body: "TreasuryBudgetInput" }),
+  },
   "/admin/treasury/entries": {
     get: operation("listTreasuryEntries", "List treasury entries with posted totals across all matching pages", "finance.read", { parameters: [...pageParameters,
       { name: "kind", in: "query", schema: enumeration(treasuryKinds) }, { name: "status", in: "query", schema: enumeration(treasuryStatuses) }, { name: "year", in: "query", schema: { type: "integer", minimum: 2000, maximum: 2100 } },

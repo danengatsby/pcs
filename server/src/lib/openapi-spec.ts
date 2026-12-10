@@ -4684,7 +4684,7 @@ export const openApiSpec = {
       },
       ExecutiveDashboardDefinitions: {
         type: "object",
-        required: ["contactRate", "memberConversionRate", "overdueCases", "activeOrganizations", "uncontactedCases", "countiesWithoutResponsible", "trends"],
+        required: ["contactRate", "memberConversionRate", "overdueCases", "activeOrganizations", "uncontactedCases", "countiesWithoutResponsible", "trends", "firstContactMedian"],
         properties: {
           contactRate: { type: "string" },
           memberConversionRate: { type: "string" },
@@ -4693,14 +4693,49 @@ export const openApiSpec = {
           uncontactedCases: { type: "string" },
           countiesWithoutResponsible: { type: "string" },
           trends: { type: "string" },
+          firstContactMedian: { type: "string" },
         },
         additionalProperties: false,
       },
+      ExecutiveDashboardOperations: {
+        type: "object", required: ["people", "organizations", "mobilization", "resources", "governance"],
+        properties: {
+          people: { type: "object", required: ["medianFirstContactHours", "firstContactSampleSize", "activeMembers", "suspendedMembers", "unassignedCases", "unassignedMemberships"], properties: {
+            medianFirstContactHours: { type: "number", nullable: true }, firstContactSampleSize: { type: "integer", minimum: 0 },
+            activeMembers: { type: "integer", minimum: 0 }, suspendedMembers: { type: "integer", minimum: 0 },
+            unassignedCases: { type: "integer", minimum: 0 }, unassignedMemberships: { type: "integer", minimum: 0 },
+          }, additionalProperties: false },
+          organizations: { type: "object", required: ["activeBranches", "uncoveredCounties", "mandatesExpiring", "mandates", "objectives"], properties: {
+            activeBranches: { type: "integer", minimum: 0 }, uncoveredCounties: { type: "integer", minimum: 0 },
+            mandatesExpiring: { type: "object", required: ["days30", "days60", "days90"], properties: { days30: { type: "integer" }, days60: { type: "integer" }, days90: { type: "integer" } }, additionalProperties: false },
+            mandates: { type: "array", items: { type: "object", required: ["organizationId", "organizationName", "responsibleName", "positionTitle", "dueDate"], properties: {
+              organizationId: { type: "string" }, organizationName: { type: "string" }, responsibleName: { type: "string" }, positionTitle: { type: "string" }, dueDate: { type: "string", format: "date" },
+            }, additionalProperties: false } },
+            objectives: { type: "array", items: { type: "object", required: ["id", "organizationId", "organizationName", "title", "dueDate", "status", "responsibleName"], properties: {
+              id: { type: "string" }, organizationId: { type: "string" }, organizationName: { type: "string" }, title: { type: "string" }, dueDate: { type: "string", format: "date" }, status: { type: "string" }, responsibleName: { type: "string", nullable: true },
+            }, additionalProperties: false } },
+          }, additionalProperties: false },
+          mobilization: { type: "object", required: ["plannedActions", "completedActions", "participants", "attended", "attendanceTracked", "attendanceRate", "pendingReports", "nextActions"], properties: {
+            plannedActions: { type: "integer" }, completedActions: { type: "integer" }, participants: { type: "integer" }, attended: { type: "integer" }, attendanceTracked: { type: "integer" }, attendanceRate: { type: "number" }, pendingReports: { type: "integer" },
+            nextActions: { type: "array", items: { type: "object", required: ["id", "title", "startsAt", "coordinator", "nextStep"], properties: { id: { type: "string" }, title: { type: "string" }, startsAt: { type: "string", format: "date-time", nullable: true }, coordinator: { type: "string", nullable: true }, nextStep: { type: "string" } }, additionalProperties: false } },
+          }, additionalProperties: false },
+          resources: { type: "object", required: ["fiscalYear", "budgetIncome", "budgetExpense", "budgetIncomeSet", "budgetExpenseSet", "confirmedIncome", "confirmedExpense", "pendingApprovals", "missingDocumentReferences"], properties: {
+            fiscalYear: { type: "integer" }, budgetIncome: { type: "string" }, budgetExpense: { type: "string" }, budgetIncomeSet: { type: "boolean" }, budgetExpenseSet: { type: "boolean" }, confirmedIncome: { type: "string" }, confirmedExpense: { type: "string" }, pendingApprovals: { type: "integer" }, missingDocumentReferences: { type: "integer" },
+          }, additionalProperties: false },
+          governance: { type: "object", required: ["privacy", "arbitration", "congresses", "backup"], properties: {
+            privacy: { type: "object", required: ["visible", "open", "overdue", "dueWithin90Days"], properties: { visible: { type: "boolean" }, open: { type: "integer" }, overdue: { type: "integer" }, dueWithin90Days: { type: "integer" } }, additionalProperties: false },
+            arbitration: { type: "object", required: ["open", "overdue", "dueWithin90Days"], properties: { open: { type: "integer" }, overdue: { type: "integer" }, dueWithin90Days: { type: "integer" } }, additionalProperties: false },
+            congresses: { type: "object", required: ["upcoming90Days", "draftOrUnvalidated"], properties: { upcoming90Days: { type: "integer" }, draftOrUnvalidated: { type: "integer" } }, additionalProperties: false },
+            backup: { type: "object", required: ["lastVerifiedBackupAt", "lastVerifiedRestoreAt", "offsiteStatus"], properties: { lastVerifiedBackupAt: { type: "string", format: "date-time", nullable: true }, lastVerifiedRestoreAt: { type: "string", format: "date-time", nullable: true }, offsiteStatus: { type: "string", enum: ["unknown"] } }, additionalProperties: false },
+          }, additionalProperties: false },
+        }, additionalProperties: false,
+      },
       ExecutiveDashboardData: {
         type: "object",
-        required: ["generatedAt", "summary", "trends", "counties", "workflow", "objectives", "countiesWithoutResponsible", "definitions"],
+        required: ["generatedAt", "operations", "summary", "trends", "counties", "workflow", "objectives", "countiesWithoutResponsible", "definitions", "access"],
         properties: {
           generatedAt: { type: "string", format: "date-time" },
+          operations: { $ref: "#/components/schemas/ExecutiveDashboardOperations" },
           summary: { $ref: "#/components/schemas/ExecutiveDashboardSummary" },
           trends: {
             type: "array",
@@ -4723,6 +4758,7 @@ export const openApiSpec = {
             items: { $ref: "#/components/schemas/ExecutiveDashboardObjective" },
           },
           definitions: { $ref: "#/components/schemas/ExecutiveDashboardDefinitions" },
+          access: { type: "object", required: ["scope", "national", "financeRead"], properties: { scope: { type: "string" }, national: { type: "boolean" }, financeRead: { type: "boolean" } }, additionalProperties: false },
         },
         additionalProperties: false,
       },
