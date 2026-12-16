@@ -27,7 +27,7 @@ test("visitor can submit the volunteer signup form without Cloudflare and create
   const motivation = "Vreau sa ma implic activ in proiectele locale.";
 
   try {
-    await page.goto("/contact");
+    await page.goto("/aderare");
 
     await fillVolunteerSignupForm(page, {
       fullName,

@@ -120,6 +120,11 @@ export function PoliticalOperationsPage() {
   const { data, loading, saving, error, reload, createAction, addParticipant, updateParticipant, updateAction, preview, dispatch } = usePoliticalOperations(actionId)
   const [createStatus, setCreateStatus] = useState<string | null>(null)
   const [type, setType] = useState<'event' | 'campaign' | 'volunteer_task'>('event')
+  const [visibility, setVisibility] = useState<PoliticalAction['visibility']>('members')
+  const [participationMode, setParticipationMode] = useState('')
+  const [commitment, setCommitment] = useState('')
+  const [endsAt, setEndsAt] = useState('')
+  const isPublic = visibility === 'public'
   const [title, setTitle] = useState('')
   const [summary, setSummary] = useState('')
   const [objective, setObjective] = useState('')
@@ -150,21 +155,29 @@ export function PoliticalOperationsPage() {
   async function submitAction(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setCreateStatus(null)
+    if (isPublic && new Date(endsAt).getTime() <= Date.now()) {
+      setCreateStatus('Alege un termen de încheiere în viitor.')
+      return
+    }
     try {
       await createAction({
-        type, title, summary, description: '', objective, status: 'open', visibility: 'members',
+        type, title, summary, description: '', objective, status: 'open', visibility,
         organizationId: organizationId || null,
         coordinatorUserId: coordinatorUserId || null,
         countyIds: countyId ? [Number(countyId)] : [],
         startsAt: type === 'event' ? isoOrNull(startsAt) : null,
-        endsAt: null,
-        participationMode: type === 'event' ? 'Detalii în portal' : '',
-        commitment: type === 'event' ? 'Confirmă invitația în portalul de membru.' : 'Raportează activitatea și rezultatul în portal.',
+        endsAt: isPublic ? isoOrNull(endsAt) : null,
+        participationMode: isPublic ? participationMode : type === 'event' ? 'Detalii în portal' : '',
+        commitment: isPublic ? commitment : type === 'event' ? 'Confirmă invitația în portalul de membru.' : 'Raportează activitatea și rezultatul în portal.',
         capacity: null,
         targetMetric,
         targetValue: targetValue ? Number(targetValue) : null,
       })
-      setCreateStatus('Acțiunea a fost creată și este vizibilă în spațiul autorizat.')
+      setCreateStatus(isPublic ? 'Acțiunea a fost publicată pe site.' : 'Acțiunea a fost creată și este vizibilă în spațiul autorizat.')
+      setVisibility('members')
+      setParticipationMode('')
+      setCommitment('')
+      setEndsAt('')
       setTitle(''); setSummary(''); setObjective('')
     } catch { setCreateStatus('Acțiunea nu a putut fi creată.') }
   }
@@ -196,11 +209,20 @@ export function PoliticalOperationsPage() {
 
       <section className="political-ops__list"><div><span className="hero-kicker">Execuție</span><h2>Acțiuni curente</h2></div>{loading && !data ? <p role="status">Se încarcă acțiunile…</p> : null}{data?.actions.length === 0 ? <p>Nu există acțiuni pentru selecția curentă.</p> : null}{data?.actions.map((action) => <ActionCard key={action.id} action={action} data={data} saving={saving} addParticipant={addParticipant} updateParticipant={updateParticipant} updateAction={updateAction} />)}</section>
 
-      <section className="card political-ops__create">
+      {data?.access.capabilities.includes('mobilization.manage') && <section className="card political-ops__create">
         <div><span className="hero-kicker">Planificare</span><h2>Acțiune nouă</h2></div>
         <details className="admin-disclosure"><summary>Deschide formularul de planificare</summary>
         <form className="political-ops__form-grid" onSubmit={(event) => void submitAction(event)}>
           <Select label="Tip" value={type} onChange={(event) => setType(event.target.value as typeof type)} options={[{ value: 'event', label: 'Eveniment / ședință' }, { value: 'campaign', label: 'Campanie' }, { value: 'volunteer_task', label: 'Sarcină voluntar' }]} />
+          <Select label="Vizibilitate" value={visibility} onChange={event => setVisibility(event.target.value as PoliticalAction['visibility'])}
+            options={Object.entries(visibilityLabels).map(([value, label]) => ({ value, label }))} />
+          {isPublic && <>
+            <Input required label="Cum se participă" value={participationMode} maxLength={120} onChange={event => setParticipationMode(event.target.value)} />
+            <Input required label="Ce presupune participarea" value={commitment} maxLength={220} onChange={event => setCommitment(event.target.value)} />
+            <Input required label="Sfârșitul acțiunii" type="datetime-local" value={endsAt}
+              min={type === 'event' && startsAt ? startsAt : undefined} onChange={event => setEndsAt(event.target.value)} />
+            <label><input type="checkbox" required /> Confirm că această acțiune poate fi publicată pe site.</label>
+          </>}
           <Input label="Titlu" value={title} required minLength={3} onChange={(event) => setTitle(event.target.value)} />
           <Input label="Rezumat" value={summary} required minLength={10} onChange={(event) => setSummary(event.target.value)} />
           <Input label="Obiectiv" value={objective} required minLength={5} onChange={(event) => setObjective(event.target.value)} />
@@ -210,11 +232,11 @@ export function PoliticalOperationsPage() {
           {type === 'event' ? <Input label="Data și ora" type="datetime-local" required value={startsAt} onChange={(event) => setStartsAt(event.target.value)} /> : null}
           <Input label="Indicator țintă" value={targetMetric} onChange={(event) => setTargetMetric(event.target.value)} />
           <Input label="Valoare țintă" type="number" min="0" value={targetValue} onChange={(event) => setTargetValue(event.target.value)} />
-          <Button type="submit" variant="primary" loading={saving}>Creează acțiunea</Button>
+          <Button type="submit" variant="primary" loading={saving}>{isPublic ? 'Publică acțiunea' : 'Creează acțiunea'}</Button>
         </form>
         {createStatus ? <p role="status">{createStatus}</p> : null}
         </details>
-      </section>
+      </section>}
 
       <section className="card political-ops__communication">
         <div><span className="hero-kicker">Consimțământ verificat</span><h2>Comunicare segmentată</h2><p>Previzualizarea arată numai volume agregate. Destinatarii sunt materializați numai dacă au acord activ pentru canalul ales.</p></div>

@@ -1,3 +1,4 @@
+import { PublicFinance } from '../PublicFinance'
 import { type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { NewsPanels } from '@features/news/components/NewsPanels'
@@ -148,8 +149,8 @@ export function VolunteeringPage() {
     <HomeTopicPage
       kicker="Implicare civică"
       title="Voluntariat pentru comunitate"
-      introduction="Experiența, timpul și priceperea fiecărui senior pot deveni sprijin concret pentru comunitate. PCS creează echipe locale în care fiecare voluntar își poate găsi un rol potrivit."
-      sectionsLabel="Unde poți contribui"
+      introduction="Pagina de mobilizare afișează acțiunile publicate și opțiunile de participare punctuală. Dacă nu este deschisă nicio acțiune, poți trimite o propunere locală fără să depui o cerere de aderare."
+      sectionsLabel="Forme posibile de implicare"
       sections={[
         {
           title: 'Informare locală',
@@ -167,10 +168,10 @@ export function VolunteeringPage() {
             'Contribuie cu experiența ta la întâlniri locale, consultări publice, campanii și activități ale comunității.',
         },
       ]}
-      commitmentTitle="Un rol potrivit pentru fiecare voluntar"
-      commitment="După trimiterea cererii, datele și competențele declarate ne ajută să identificăm forma de implicare potrivită și echipa locală relevantă."
+      commitmentTitle="Verifică acțiunile publicate înainte de a răspunde"
+      commitment="Lista de mobilizare arată activitățile deschise și pașii necesari. Când lista este goală, poți trimite o propunere pentru localitatea ta fără cont."
       primaryAction={{ label: 'Vezi acțiunile deschise', to: '/mobilizare' }}
-      secondaryAction={{ label: 'Aderă la PCS', to: '/contact#aderare' }}
+      secondaryAction={{ label: 'Aderă la PCS', to: '/aderare' }}
     />
   )
 }
@@ -186,7 +187,7 @@ export function TransparencyPage() {
         {
           title: 'Documente publice',
           description:
-            'Statutul, programul politic și regulamentele relevante sunt disponibile integral pentru consultare online.',
+            'Consultă extrasele din statut și program, regulamentul privind datele personale și trimiterile la legislație.',
         },
         {
           title: 'Reguli și responsabilități',
@@ -203,6 +204,8 @@ export function TransparencyPage() {
       commitment="Publicăm documentele esențiale într-un format ușor de consultat și prezentăm separat politicile de autentificare, confidențialitate și securitate."
       primaryAction={{ label: 'Consultă documentele PCS', to: '/documente/statut' }}
       secondaryAction={{ label: 'Politici și securitate', to: '/auth/policy' }}
-    />
+    >
+      <PublicFinance />
+    </HomeTopicPage>
   )
 }

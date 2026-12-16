@@ -1,3 +1,4 @@
+import { mobilizationQueryKeys } from '@features/mobilization/queryKeys'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { readQueryError } from '@lib/queryClient'
 import {
@@ -39,6 +40,7 @@ export function usePoliticalOperations(actionId?: string | null) {
     },
     onSuccess: async () => { await Promise.all([
       queryClient.invalidateQueries({ queryKey: operationsKey }),
+      queryClient.invalidateQueries({ queryKey: mobilizationQueryKeys.actions() }),
       queryClient.invalidateQueries({ queryKey: ['admin', 'executive-interventions'] }),
     ]) },
   })

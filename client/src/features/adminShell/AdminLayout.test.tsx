@@ -99,7 +99,7 @@ describe('shared administrative shell', () => {
     const nav = await screen.findByRole('navigation', { name: 'Meniu administrativ' })
     expect(within(nav).getAllByRole('link')).toHaveLength(adminNavigation.length + 1)
     expect(within(nav).getByRole('link', { name: 'Prezentare generală' })).toHaveAttribute('href', '/admin')
-    expect(within(nav).getAllByRole('group').map((group) => group.getAttribute('aria-labelledby'))).toEqual(['admin-nav-overview', 'admin-nav-specialized', 'admin-nav-people', 'admin-nav-operations', 'admin-nav-governance'])
+    expect(within(nav).getAllByRole('group').map((group) => group.getAttribute('aria-labelledby'))).toEqual(['admin-nav-overview', 'admin-nav-specialized', 'admin-nav-people', 'admin-nav-operations', 'admin-nav-editorial', 'admin-nav-governance', 'admin-nav-insights'])
   })
 
   it('shows pending work by volume, keeps empty registers accessible and omits unauthorized groups', async () => {

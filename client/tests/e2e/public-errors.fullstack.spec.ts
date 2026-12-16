@@ -65,7 +65,7 @@ test("volunteer signup shows a friendly error when the email already exists", as
       internalNotes: `Duplicat ${token}`,
     });
 
-    await page.goto("/contact");
+    await page.goto("/aderare");
     await fillVolunteerSignupForm(page, {
       fullName,
       email,

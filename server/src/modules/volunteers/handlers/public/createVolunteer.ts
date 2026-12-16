@@ -8,7 +8,6 @@ import {
 } from "../../../../lib/notificationEmails.js";
 import { hashPassword, verifyPassword } from "../../../../lib/password.js";
 import { withPrismaTransaction } from "../../../../lib/prismaTransaction.js";
-import { markSiteVisitSignup, readSiteVisitCookie } from "../../../siteVisits/siteVisits.service.js";
 import { volunteerSchema } from "../../schema.js";
 import { normalizeCountyKey } from "../../counties.js";
 import {
@@ -58,7 +57,6 @@ export async function createVolunteerHandler(req: Request, res: Response, next: 
 
   const payload = parsed.data;
   const normalizedEmail = payload.email.toLowerCase();
-  const siteVisitCookie = req.header("x-pcs-analytics-consent") === "accepted" ? readSiteVisitCookie(req) : null;
 
   try {
     const createdSignup = await withPrismaTransaction(async (tx) => {
@@ -91,6 +89,9 @@ export async function createVolunteerHandler(req: Request, res: Response, next: 
         }
         userId = existingUser.id;
       } else {
+        if (payload.password.length < 12) {
+          throw new AppError(400, "VOLUNTEER_PASSWORD_TOO_SHORT", "Parola pentru un cont nou trebuie să aibă cel puțin 12 caractere.");
+        }
         const passwordHash = await hashPassword(payload.password);
         userId = await insertVolunteerUser({
           fullName: payload.fullName,
@@ -109,6 +110,8 @@ export async function createVolunteerHandler(req: Request, res: Response, next: 
         locality: payload.locality,
         skills: payload.skills,
         motivation: payload.motivation,
+        privacyConsent: payload.privacyConsent,
+        privacyConsentVersion: payload.privacyConsentVersion,
         runner: tx,
       });
       await upsertPendingMembership({
@@ -118,7 +121,6 @@ export async function createVolunteerHandler(req: Request, res: Response, next: 
         email: normalizedEmail,
         runner: tx,
       });
-      await markSiteVisitSignup(siteVisitCookie, userId, tx);
       return { volunteerId, userId };
     });
 
@@ -140,15 +142,7 @@ export async function createVolunteerHandler(req: Request, res: Response, next: 
       skills: payload.skills,
       motivation: payload.motivation,
     });
-    void sendVolunteerSignupAdminNotificationEmail({
-      fullName: payload.fullName,
-      email: normalizedEmail,
-      county: payload.county,
-      locality: payload.locality,
-      phone: payload.phone,
-      skills: payload.skills,
-      motivation: payload.motivation,
-    });
+    void sendVolunteerSignupAdminNotificationEmail();
   } catch (error) {
     if (
       (isDbError(error) && error.code === "23505")

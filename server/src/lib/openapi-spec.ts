@@ -1435,7 +1435,6 @@ export const openApiSpec = {
         summary: "Create volunteer",
         description: "Register as a new volunteer",
         operationId: "createVolunteer",
-        parameters: [{ name: "X-PCS-Analytics-Consent", in: "header", required: false, schema: { type: "string", enum: ["accepted", "refused"] }, description: "The visitor's explicit first-party analytics choice; only accepted sessions are linked to signup." }],
         requestBody: {
           required: true,
           content: {
@@ -1732,7 +1731,8 @@ export const openApiSpec = {
     "/admin/site-visits": {
       get: {
         tags: ["Site Analytics"], operationId: "listAdminSiteVisits",
-        summary: "List consented site visit sessions",
+        summary: "List consented site visit sessions and aggregate public visits",
+        description: "meta.publicVisits contains today, last15Days (including today) and total since activation. Counts public document loads in Europe/Bucharest regardless of consent, independently of the session list limit.",
         security: [{ BearerAuth: [] }],
         responses: { "200": { description: "Audited, capability-restricted visit table; maximum 250 recent sessions", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiSuccessResponse" } } } }, "401": { description: "Unauthorized" }, "403": { description: "Site visit capability and national mandate required" } },
       },
@@ -3634,7 +3634,7 @@ export const openApiSpec = {
       },
       VolunteerSignupInput: {
         type: "object",
-        required: ["fullName", "email", "password", "county", "locality", "motivation"],
+        required: ["fullName", "email", "password", "county", "locality", "privacyConsent", "privacyConsentVersion"],
         properties: {
           fullName: {
             type: "string",
@@ -3651,6 +3651,16 @@ export const openApiSpec = {
             format: "password",
             minLength: minPasswordLength,
             maxLength: 128,
+            description: "Pentru un cont nou sunt necesare minimum 12 caractere; pentru un cont existent se folosește parola actuală.",
+          },
+          privacyConsent: {
+            type: "boolean",
+            enum: [true],
+            description: "Consimțământul explicit pentru cererea de aderare, transmis de formularul public.",
+          },
+          privacyConsentVersion: {
+            type: "string",
+            enum: ["aderare-v2"],
           },
           phone: {
             type: "string",
@@ -3674,8 +3684,8 @@ export const openApiSpec = {
           },
           motivation: {
             type: "string",
-            minLength: 10,
             maxLength: 1500,
+            default: "",
           },
           website: {
             type: "string",

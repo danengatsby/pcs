@@ -16,7 +16,7 @@ test("signup works without an external verification service and retains the hone
     for (const [name, server] of [["express", app], ["fastify", fastify.server]] as const) {
       const email = buildTestEmail(`signup-local-${name}`);
       const botEmail = buildTestEmail(`signup-honeypot-${name}`);
-      const payload = { fullName: "Cerere fără serviciu extern", email, password: "ParolaFoarteBuna#2026", county: "Cluj", locality: "Cluj-Napoca", motivation: "Vreau sa particip la activitati comunitare.", website: "" };
+      const payload = { fullName: "Cerere fără serviciu extern", email, password: "ParolaFoarteBuna#2026", privacyConsent: true, privacyConsentVersion: "aderare-v2", county: "Cluj", locality: "Cluj-Napoca", motivation: "Vreau sa particip la activitati comunitare.", website: "" };
       try {
         const created = await request(server).post("/api/volunteers").send(payload).expect(201);
         assert.ok(created.body.data.id > 0);
@@ -44,6 +44,8 @@ test("volunteers route should create volunteer and reject duplicate email", asyn
     fullName: "Voluntar Test",
     email,
     password: "ParolaFoarteBuna#2026",
+    privacyConsent: true,
+    privacyConsentVersion: "aderare-v2",
     phone: "0712345678",
     county: "Cluj",
     locality: "Cluj-Napoca",
@@ -97,6 +99,8 @@ test("volunteers route should reject weak passwords", async () => {
       fullName: "Voluntar Parola Slaba",
       email: buildTestEmail("volunteer-weak-password"),
       password: "slab",
+      privacyConsent: true,
+      privacyConsentVersion: "aderare-v2",
       phone: "0712345678",
       county: "Cluj",
       locality: "Cluj-Napoca",

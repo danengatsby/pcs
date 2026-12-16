@@ -120,6 +120,7 @@ export type OrganizationMandateInput = {
   startedAt: string
   endedAt?: string | null
   status?: MandateStatus
+  decision: { decisionNumber: string; decisionDate: string; issuingBody: string; minutesPath: string }
 }
 
 export type OrganizationObjectiveInput = {

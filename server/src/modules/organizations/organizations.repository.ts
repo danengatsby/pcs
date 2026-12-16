@@ -240,6 +240,8 @@ export async function listOrganizationsRepository(filters: ListOrganizationsQuer
   rows: OrganizationRecord[];
   total: number;
 }> {
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
   const where: Prisma.OrganizationWhereInput = {
     ...buildOrganizationWhere({ ...filters, status: "active" }),
     status: "active",
@@ -253,7 +255,17 @@ export async function listOrganizationsRepository(filters: ListOrganizationsQuer
       orderBy: [{ level: "asc" }, { name: "asc" }],
       skip: filters.offset,
       take: filters.limit,
-      select: organizationListSelect,
+      select: {
+        ...organizationListSelect,
+        mandates: {
+          ...organizationListSelect.mandates,
+          where: {
+            ...organizationListSelect.mandates.where,
+            startedAt: { lte: today },
+            OR: [{ endedAt: null }, { endedAt: { gte: today } }],
+          },
+        },
+      },
     }),
     prisma.organization.count({ where }),
   ]);

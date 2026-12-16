@@ -90,6 +90,9 @@ export async function runMigrations(): Promise<MigrationResult> {
 
 export async function runMigrationSmokeChecks(): Promise<void> {
   const requiredTables = [
+    "blog_authors",
+    "blog_posts",
+    "blog_comments",
     "news",
     "users",
     "counties",
@@ -100,6 +103,7 @@ export async function runMigrationSmokeChecks(): Promise<void> {
     "auth_password_reset_tokens",
     "data_subject_requests",
     "website_visit_sessions",
+    "public_visit_totals",
     "admin_audit_log",
     "admin_audit_outbox",
     "news_media_assets",
@@ -142,6 +146,9 @@ export async function runMigrationSmokeChecks(): Promise<void> {
 
   const requiredColumns: Array<{ tableName: string; columnName: string }> = [
     { tableName: "volunteers", columnName: "county_id" },
+    { tableName: "volunteers", columnName: "privacy_consent" },
+    { tableName: "volunteers", columnName: "privacy_consent_version" },
+    { tableName: "volunteers", columnName: "privacy_consent_at" },
     { tableName: "volunteers", columnName: "owner_user_id" },
     { tableName: "volunteers", columnName: "crm_priority" },
     { tableName: "volunteers", columnName: "reminder_at" },
@@ -204,8 +211,9 @@ export async function runMigrationSmokeChecks(): Promise<void> {
     { tableName: "website_visit_sessions", columnName: "country_code" },
     { tableName: "website_visit_sessions", columnName: "pages" },
     { tableName: "website_visit_sessions", columnName: "consent_version" },
-    { tableName: "website_visit_sessions", columnName: "registered_user_id" },
     { tableName: "website_visit_sessions", columnName: "first_visited_at" },
+    { tableName: "public_visit_totals", columnName: "visit_day" },
+    { tableName: "public_visit_totals", columnName: "visits" },
   ];
 
   for (const item of requiredColumns) {

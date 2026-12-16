@@ -13,9 +13,14 @@ const origin = "https://pcsen.online/";
 
 test("public pages resolve with status 200 and their own title", () => {
   assert.equal(resolveSeoPage("/contact").status, 200);
-  assert.equal(resolveSeoPage("/contact/").title, "Contact și aderare la PCS");
+  assert.equal(resolveSeoPage("/contact/").title, "Contact PCS");
+  assert.equal(resolveSeoPage("/aderare").status, 200);
+  assert.equal(resolveSeoPage("/aderare").title, "Aderare la PCS");
   assert.equal(resolveSeoPage("/documente/statut").title, "Statutul PCS");
   assert.equal(resolveSeoPage("/news/123").status, 200);
+  assert.equal(resolveSeoPage("/blog").title, "Blog");
+  assert.equal(resolveSeoPage("/blog/123").status, 200);
+  assert.equal(resolveSeoPage("/blog/abc").status, 404);
 });
 
 test("unknown routes and unknown documents resolve as 404 noindex", () => {

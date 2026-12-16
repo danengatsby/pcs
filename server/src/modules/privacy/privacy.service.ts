@@ -407,7 +407,8 @@ export async function prepareAccessExport(actor: AuthenticatedUser, requestId: b
       ] },
       select: {
         id: true, fullName: true, email: true, phone: true, county: true, locality: true, skills: true,
-        motivation: true, workflowStatus: true, internalNotes: true, statusUpdatedAt: true,
+        motivation: true, privacyConsent: true, privacyConsentVersion: true, privacyConsentAt: true,
+        workflowStatus: true, internalNotes: true, statusUpdatedAt: true,
         followUpAt: true, reminderAt: true, lastContactAt: true, contactChannel: true,
         crmPriority: true, rejectionReason: true, crmTags: true, skillTags: true, createdAt: true,
       },
@@ -461,12 +462,6 @@ export async function prepareAccessExport(actor: AuthenticatedUser, requestId: b
       select: { id: true, organizationId: true, fullName: true, positionTitle: true, startedAt: true, endedAt: true, status: true, publicApprovedAt: true, createdAt: true },
     }) : Promise.resolve([]),
   ]);
-  const websiteVisits = request.subjectUserId ? await prisma.websiteVisitSession.findMany({
-    where: { registeredUserId: request.subjectUserId },
-    select: { ipAddress: true, countryCode: true, pages: true, consentGrantedAt: true, consentVersion: true, registeredAt: true, firstVisitedAt: true, lastVisitedAt: true },
-    orderBy: { firstVisitedAt: "desc" },
-  }) : [];
-
   const congressIds = [...new Set([
     ...congressDelegates.map((row) => row.congressId),
     ...congressCandidacies.map((row) => row.congressId),
@@ -539,7 +534,6 @@ export async function prepareAccessExport(actor: AuthenticatedUser, requestId: b
     passwordResetActivity: resetTokens,
     congressParticipation: { congresses, delegates: congressDelegates, candidacies: congressCandidacies },
     leadershipMandates,
-    websiteVisits,
   };
   const exportData = jsonSafe(result);
   const serializedExport = JSON.stringify(exportData);

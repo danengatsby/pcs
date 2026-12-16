@@ -9,10 +9,22 @@ import {
 } from "../../modules/news/handlers/admin/index.js";
 import { deleteMediaAsset, listMediaLibrary, uploadMedia } from "../../modules/news/handlers/media/index.js";
 
+import {
+  blogWriteLimit, createBlogComment, createBlogPost, deleteBlogComment,
+  deleteBlogPost, listBlogPosts, myBlogAuthor, readBlogPost,
+} from "../../modules/blog/blog.controller.js";
+
 const newsReadGuard = requireAdminCapability("content.read");
 const newsWriteGuard = requireAdminCapability("content.write");
 
 export const contentRoutes: ApiRouteDefinition[] = [
+  { method: "GET", url: "/api/blog", handlers: [listBlogPosts] },
+  { method: "GET", url: "/api/blog/me/author", handlers: [requireAuth, myBlogAuthor] },
+  { method: "GET", url: "/api/blog/:id", handlers: [readBlogPost] },
+  { method: "POST", url: "/api/blog", handlers: [requireAuth, blogWriteLimit, createBlogPost] },
+  { method: "POST", url: "/api/blog/:id/comments", handlers: [requireAuth, blogWriteLimit, createBlogComment] },
+  { method: "DELETE", url: "/api/blog/:id", handlers: [requireAuth, deleteBlogPost] },
+  { method: "DELETE", url: "/api/blog/:id/comments/:commentId", handlers: [requireAuth, deleteBlogComment] },
   { method: "GET", url: "/api/news/admin/list", handlers: [requireAuth, newsReadGuard, listAdminNews] },
   { method: "GET", url: "/api/news/admin/:id", handlers: [requireAuth, newsReadGuard, getAdminNewsById] },
   { method: "POST", url: "/api/news", handlers: [requireAuth, newsWriteGuard, createAdminNews] },

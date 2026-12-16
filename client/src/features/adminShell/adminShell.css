@@ -31,7 +31,7 @@
 .admin-home__header h1 { margin: 6px 0 10px; }
 .admin-home__header p { margin: 6px 0 0; }
 .admin-home__section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
-.admin-home__section-heading h2 { font-size: 21px; margin: 3px 0; }
+.admin-home__section-heading h2 { font-size: 18.9px; margin: 3px 0; }
 .admin-home__section-heading p { margin: 4px 0 0; font-size: 14px; }
 .admin-home__attention { padding: 22px; border-top: 3px solid #e7b745; }
 .admin-home__total { padding: 5px 10px; background: #e7b74512; color: #ffe0a5; border-radius: 8px; font-size: 13px; }
@@ -45,11 +45,11 @@
 .admin-home__help summary, .admin-disclosure > summary { cursor: pointer; color: var(--text-h); }
 .admin-home__register.card { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px; text-decoration: none; color: var(--text-h); box-shadow: none; }
 .admin-home__register:hover { border-color: var(--accent-border); background: color-mix(in srgb, var(--accent-bg) 30%, var(--surface)); }
-.admin-home__register h3 { margin: 0; font-size: 17px; }
+.admin-home__register h3 { margin: 0; font-size: 15.3px; }
 .admin-home__register p { font-size: 14px; margin: 6px 0 0; }
 
 /* Common hierarchy; all overrides stay inside the administrative workspace. */
-.admin-workspace__content h1 { font-size: clamp(26px, 3vw, 34px); line-height: 1.2; }
+.admin-workspace__content h1 { font-size: clamp(20.8px, 2.4vw, 27.2px); line-height: 1.2; }
 .admin-workspace__content .hero { padding: 22px; border-radius: 14px; }
 .admin-workspace__content .hero h1 { margin: 0; }
 .admin-workspace__content .hero p { margin: 6px 0 0; }
@@ -66,7 +66,7 @@
 .admin-section-links a { padding: 6px 12px; border-radius: 8px; color: var(--text); text-decoration: none; font-size: 14px; border: 1px solid var(--border); }
 .admin-section-links a:hover { color: var(--text-h); background: var(--accent-bg); }
 .admin-section { display: grid; gap: 16px; scroll-margin-top: 100px; min-width: 0; }
-.admin-section > h2 { font-size: 22px; margin: 6px 0 0; }
+.admin-section > h2 { font-size: 19.8px; margin: 6px 0 0; }
 .admin-disclosure { border-top: 1px solid var(--border); padding-top: 12px; }
 .admin-disclosure > summary { font-weight: 650; font-size: 14px; }
 .admin-disclosure[open] > summary { margin-bottom: 16px; }
@@ -98,7 +98,7 @@
 .news-admin__list a { color: var(--text-h); font-size: 13px; }
 .admin-register__list { display: grid; gap: 16px; }
 .admin-register__record-header { margin-bottom: 18px; }
-.admin-register__record-header h2 { font-size: 20px; margin: 0 0 4px; }
+.admin-register__record-header h2 { font-size: 18px; margin: 0 0 4px; }
 .admin-register__record-header p { margin: 0; font-size: 13px; }
 .admin-register__status { padding: 4px 10px; border: 1px solid var(--accent-border); border-radius: 8px; background: var(--accent-bg); color: var(--text-h); font-size: 13px; }
 .admin-register__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 16px; margin: 0; }

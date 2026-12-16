@@ -17,6 +17,8 @@ test("members route should list enrolled members with status and role", async ()
     fullName: "Membru Test",
     email,
     password,
+    privacyConsent: true,
+    privacyConsentVersion: "aderare-v2",
     phone: "0712345678",
     county: "Bucuresti",
     locality: "Sector 3",

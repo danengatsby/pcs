@@ -1,9 +1,13 @@
-import { render, screen, within } from '@testing-library/react'
+import { render as renderPage, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NewsListPage } from './NewsListPage'
 import { useNews } from '../hooks/useNews'
-import { buildNewsItem, buildNewsItems } from '@test/testUtils'
+import { buildNewsItem, buildNewsItems, createWrapper } from '@test/testUtils'
+
+function render(page: React.ReactElement) {
+  return renderPage(page, { wrapper: createWrapper() })
+}
 
 vi.mock('../hooks/useNews', () => ({
   useNews: vi.fn(),
@@ -28,7 +32,8 @@ describe('NewsListPage', () => {
       </MemoryRouter>
     )
 
-    expect(screen.getByRole('heading', { name: 'Vocea PCS, distinctă de informația din presă.' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Știri și comunicate' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Actualizarea știrilor' })).toBeEnabled()
     expect(screen.getByText('News Item 1')).toBeInTheDocument()
     expect(screen.getByText('News Item 2')).toBeInTheDocument()
   })
@@ -66,7 +71,7 @@ describe('NewsListPage', () => {
     expect(screen.getByText(`Publicațiile nu au putut fi încărcate: ${errorMessage}`)).toBeInTheDocument()
   })
 
-  it('displays empty state when no news items', () => {
+  it('keeps the PCS guide available without external news', () => {
     vi.mocked(useNews).mockReturnValue({
       items: [],
       loading: false,
@@ -79,8 +84,8 @@ describe('NewsListPage', () => {
       </MemoryRouter>
     )
 
-    expect(screen.getByText(/Nu există încă publicații/)).toBeInTheDocument()
-    expect(screen.getByText('Primele materiale apar aici în curând.')).toBeInTheDocument()
+    expect(screen.getByRole('article')).toHaveTextContent('Ghid PCS')
+    expect(screen.getByText('material propriu')).toBeInTheDocument()
     expect(screen.queryByText(/materiale publicate de PCS/)).not.toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Secțiuni editoriale' })).not.toBeInTheDocument()
   })
@@ -154,7 +159,17 @@ describe('NewsListPage', () => {
     )
 
     expect(screen.getByText('Centrul editorial PCS')).toBeInTheDocument()
-    expect(screen.getByText(/Aici separăm conținutul asumat de partid/)).toBeInTheDocument()
+    expect(screen.getByText(/Ghidurile PCS/)).toBeInTheDocument()
+  })
+
+  it('shows available articles without empty sections or zero counters', () => {
+    const item = buildNewsItem({ sourceName: 'AGERPRES', sourceUrl: 'https://example.test/presa' })
+    vi.mocked(useNews).mockReturnValue({ items: [item], loading: false, error: null })
+    render(<MemoryRouter><NewsListPage /></MemoryRouter>)
+
+    expect(screen.getByRole('region', { name: 'Informații din presă' })).toBeInTheDocument()
+    expect(screen.queryByText('Poziții PCS')).not.toBeInTheDocument()
+    expect(screen.queryByText('0')).not.toBeInTheDocument()
   })
 
   it('handles multiple news items', () => {

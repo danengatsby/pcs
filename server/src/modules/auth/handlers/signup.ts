@@ -9,9 +9,6 @@ import { insertSignupUser } from "../repository.js";
 import { sendUniformSignupSuccess } from "../responses.js";
 import { sanitizeUser } from "../user.js";
 import { signupSchema } from "../validation.js";
-import { appLogger } from "../../../lib/logger.js";
-import { prisma } from "../../../lib/prisma.js";
-import { markSiteVisitSignup, readSiteVisitCookie } from "../../siteVisits/siteVisits.service.js";
 
 export async function signupHandler(req: Request, res: Response, next: NextFunction): Promise<void> {
   const parsed = signupSchema.safeParse(req.body);
@@ -39,16 +36,6 @@ export async function signupHandler(req: Request, res: Response, next: NextFunct
 
     const sanitizedUser = createdUser ? sanitizeUser(createdUser) : null;
     if (sanitizedUser) {
-      if (req.header("x-pcs-analytics-consent") === "accepted") {
-        try {
-          const visitToken = readSiteVisitCookie(req);
-          if (visitToken) {
-            await prisma.$transaction((tx) => markSiteVisitSignup(visitToken, createdUser!.id, tx));
-          }
-        } catch (error) {
-          appLogger.warn({ err: error }, "Nu am putut asocia înscrierea cu sesiunea statisticilor de vizitare.");
-        }
-      }
       void sendSignupNotificationEmail({
         fullName: sanitizedUser.fullName,
         email: sanitizedUser.email,

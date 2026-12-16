@@ -3,7 +3,7 @@ import { apiGetEnvelope, type ApiEnvelopeResponse } from '@lib/http'
 export type PublicOrganization = {
   id: string
   code: string
-  level: 'national' | 'county' | 'local'
+  level: 'national' | 'county' | 'municipal' | 'local'
   name: string
   county: string
   foundedAt: string | null

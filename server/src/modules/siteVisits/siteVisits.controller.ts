@@ -4,6 +4,7 @@ import { requireAdminAccess } from "../../lib/adminAuthorization.js";
 import { AppError } from "../../lib/errors.js";
 import { sendSuccess } from "../../lib/http.js";
 import { collectSiteVisitSchema, isPublicTrackablePath } from "./siteVisits.schema.js";
+import { readPublicVisitTotals } from "./publicVisitTotals.js";
 import {
   clearSiteVisitCookie,
   collectSiteVisit,
@@ -51,8 +52,8 @@ export const revokeSiteVisitController: RequestHandler = async (req, res, next) 
 export const listAdminSiteVisitsController: RequestHandler = async (_req, res, next) => {
   try {
     const access = requireAdminAccess(res);
-    const rows = await listAdminSiteVisits(access.actor);
+    const [rows, publicVisits] = await Promise.all([listAdminSiteVisits(access.actor), readPublicVisitTotals()]);
     res.setHeader("Cache-Control", "private, no-store");
-    sendSuccess(res, rows, { meta: { count: rows.length } });
+    sendSuccess(res, rows, { meta: { count: rows.length, publicVisits } });
   } catch (error) { next(error); }
 };

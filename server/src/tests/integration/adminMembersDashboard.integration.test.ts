@@ -26,6 +26,8 @@ async function createApplication(email: string, fullName: string): Promise<void>
       fullName,
       email,
       password,
+      privacyConsent: true,
+      privacyConsentVersion: "aderare-v2",
       phone: "0712345678",
       county: "Cluj",
       locality: "Cluj-Napoca",

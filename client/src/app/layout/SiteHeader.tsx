@@ -158,8 +158,11 @@ export function SiteHeader({ administrative = false }: { administrative?: boolea
           <Link className="nav-link" to="/news" onClick={handleNavigation}>
             Știri
           </Link>
+          <Link className="nav-link" to="/blog" onClick={handleNavigation}>
+            Blog
+          </Link>
           <Link className="nav-link nav-link--mobilize" to="/mobilizare" onClick={handleNavigation}>
-            Implică-te
+            Activități
           </Link>
           <Link className="nav-link" to="/contact" onClick={handleNavigation}>
             Contact
@@ -197,7 +200,7 @@ export function SiteHeader({ administrative = false }: { administrative?: boolea
           </div>
           </>}
           {!administrative && !user ? (
-            <Link className="btn primary nav-join" to="/contact#aderare" onClick={handleNavigation}>
+            <Link className="btn primary nav-join" to="/aderare" onClick={handleNavigation}>
               Aderă la PCS
             </Link>
           ) : null}

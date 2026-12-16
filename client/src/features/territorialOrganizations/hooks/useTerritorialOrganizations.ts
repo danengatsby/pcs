@@ -1,3 +1,4 @@
+import { contactQueryKeys } from '@features/contact/queryKeys'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { readQueryError } from '@lib/queryClient'
 import {
@@ -74,7 +75,10 @@ export function useOrganizationMutations() {
     },
     onSuccess: async (organization) => {
       queryClient.setQueryData(territorialOrganizationQueryKeys.detail(organization.id), organization)
-      await queryClient.invalidateQueries({ queryKey: territorialOrganizationQueryKeys.all })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: territorialOrganizationQueryKeys.all }),
+        queryClient.invalidateQueries({ queryKey: contactQueryKeys.organizations() }),
+      ])
     },
   })
 

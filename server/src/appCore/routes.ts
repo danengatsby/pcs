@@ -4,6 +4,8 @@ import path from "node:path";
 import { getApiRouteDefinitions } from "./apiRouteRegistry.js";
 import type { ApiRouteDefinition } from "./apiRouteTypes.js";
 import { sendError } from "../lib/http.js";
+import { resolveSeoPage } from "../lib/seoPages.js";
+import { countPublicDocumentLoad, isPublicDocumentLoad } from "../modules/siteVisits/publicVisitTotals.js";
 import { buildManifestPageCspHeaderValue, manifestPageFileName } from "./publicPages.js";
 
 const manifestPageCspHeader = buildManifestPageCspHeaderValue();
@@ -53,6 +55,16 @@ export function registerClientSpaFallback(app: express.Express, clientDistPath: 
   app.get("/index.html", (_req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.redirect(301, "/");
+  });
+
+  // Express also serves the home page directly through express.static.
+  app.use((req, res, next) => {
+    if (isPublicDocumentLoad(req.method, resolveSeoPage(req.path), req.headers)) {
+      res.once("finish", () => {
+        if (res.statusCode === 200) { void countPublicDocumentLoad(); }
+      });
+    }
+    next();
   });
 
   app.use(

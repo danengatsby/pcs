@@ -69,6 +69,20 @@ describe('PoliticalOperationsPage', () => {
     expect(screen.getByRole('button', { name: 'Pune emailurile în coadă' })).toBeInTheDocument()
   })
 
+  it('makes public visibility explicit and requires confirmation', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(screen.getByText('Deschide formularul de planificare'))
+    const visibility = screen.getByLabelText('Vizibilitate')
+    expect(visibility).toHaveValue('members')
+    await user.selectOptions(visibility, 'public')
+    expect(screen.getByLabelText(/Confirm că această acțiune/)).toBeRequired()
+    expect(screen.getByLabelText('Sfârșitul acțiunii')).toBeRequired()
+    expect(screen.getByLabelText('Coordonator')).not.toBeRequired()
+    expect(screen.getByRole('button', { name: 'Publică acțiunea' })).toBeVisible()
+    expect(actions.createAction).not.toHaveBeenCalled()
+  })
+
   it('offers a capacity-checked confirmation for waiting participants', async () => {
     const user = userEvent.setup()
     actions.updateParticipant.mockResolvedValue({ id: '99', status: 'confirmed' })

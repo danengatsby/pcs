@@ -163,10 +163,10 @@ describe('MobilizationPage', () => {
   it('hides zero counters and filters when no action is published', () => {
     vi.mocked(useMobilizationActions).mockReturnValue({ actions: [], loading: false, error: null })
     render(<MemoryRouter><MobilizationPage /></MemoryRouter>)
-    expect(screen.getByText('Primele acțiuni PCS sunt în pregătire.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Participă în comunitatea ta' })).toBeInTheDocument()
     expect(screen.queryByText('acțiuni deschise')).not.toBeInTheDocument()
     expect(screen.queryByText('indicator în curs de validare')).not.toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Filtrează acțiunile' })).not.toBeInTheDocument()
-    expect(screen.getAllByRole('link', { name: 'Aderă la PCS' }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('link', { name: 'Aderă la PCS' })[0]).toHaveAttribute('href', '/aderare')
   })
 })

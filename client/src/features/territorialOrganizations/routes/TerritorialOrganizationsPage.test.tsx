@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -53,6 +54,29 @@ describe('TerritorialOrganizationsPage', () => {
     expect(screen.getByText('Creșterea bazei de membri')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Organizație nouă' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Editează organizația' })).toBeInTheDocument()
+  })
+
+  it('includes the supporting decision and requires publication confirmation for active mandates', async () => {
+    const user = userEvent.setup()
+    renderPage('PRESEDINTE')
+    await user.click(screen.getByText('Înregistrează un mandat nou'))
+    await user.type(screen.getByLabelText('Nume complet'), 'Rol de test')
+    await user.type(screen.getByLabelText('Funcție'), 'Secretar')
+    await user.type(screen.getByLabelText('Număr decizie'), 'DEC-1')
+    await user.type(screen.getByLabelText('Data deciziei'), '2026-01-01')
+    await user.type(screen.getByLabelText('Organ emitent'), 'Congres')
+    await user.type(screen.getByLabelText('Referință internă la procesul-verbal'), 'PV-1')
+    const confirm = screen.getByLabelText(/Confirm dreptul/)
+    expect(confirm).toBeRequired()
+    await user.click(confirm)
+    await user.click(screen.getByRole('button', { name: 'Adaugă mandat' }))
+    const { execute } = vi.mocked(useOrganizationMutations).mock.results[0].value
+    expect(execute).toHaveBeenCalledWith(expect.objectContaining({
+      kind: 'create-mandate',
+      input: expect.objectContaining({
+        decision: { decisionNumber: 'DEC-1', decisionDate: '2026-01-01', issuingBody: 'Congres', minutesPath: 'PV-1' },
+      }),
+    }))
   })
 
   it('keeps the registry read-only for advisers', () => {

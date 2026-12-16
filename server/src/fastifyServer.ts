@@ -42,6 +42,7 @@ import {
 import { openApiSpec } from "./lib/openapi-spec.js";
 import { maxMediaFileBytes } from "./modules/news/media.js";
 import { resolveClientDistPath } from "./lib/clientDist.js";
+import { countPublicDocumentLoad, isPublicDocumentLoad } from "./modules/siteVisits/publicVisitTotals.js";
 import {
   renderRobotsTxt,
   renderSeoIndexHtml,
@@ -435,6 +436,11 @@ export async function createFastifyServer(
       // dar cu status HTTP 404, ca motoarele de cautare sa nu le indexeze.
       const page = resolveSeoPage(requestPath);
       const template = await readFile(path.join(clientDistPath, "index.html"), "utf8");
+      if (isPublicDocumentLoad(request.method, page, request.headers)) {
+        reply.raw.once("finish", () => {
+          if (reply.raw.statusCode === 200) { void countPublicDocumentLoad(); }
+        });
+      }
       reply.header("Cache-Control", "no-store");
       return reply
         .code(page.status)

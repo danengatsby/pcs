@@ -3,6 +3,7 @@ export type DocumentItem = {
   menuLabel: string
   pageTitle: string
   description: string
+  officialUrl?: string
   assetPath: string
 }
 
@@ -11,28 +12,30 @@ export const documents: DocumentItem[] = [
     slug: 'statut',
     menuLabel: 'Statut',
     pageTitle: 'Statut PCS',
-    description: 'Documentul statutar al partidului, disponibil integral pentru consultare online.',
+    description: 'Extras pentru consultare. Referințele de înregistrare și data adoptării necesită confirmare documentară.',
     assetPath: '/documents/Statut_PCS_v7.html',
   },
   {
     slug: 'program-politic',
     menuLabel: 'Program politic',
     pageTitle: 'Program Politic PCS',
-    description: 'Programul politic al PCS, afișat în format integral direct în platformă.',
+    description: 'Ediție pentru consultare. Obiectivele și termenele descriu propuneri de politică publică.',
     assetPath: '/documents/Program_Politic_PCS_PRO.html',
   },
   {
     slug: 'legea-14',
+    officialUrl: 'https://legislatie.just.ro/Public/DetaliiDocument/168687',
     menuLabel: 'Legea 14',
     pageTitle: 'Legea nr. 14/2003 privind partidele politice',
-    description: 'Textul de referință pentru organizarea și funcționarea partidelor politice.',
+    description: 'Arhivă adnotată. Pentru forma aplicabilă, deschide Portalul Legislativ.',
     assetPath: '/documents/Legea_14_2003_partide_politice.html',
   },
   {
     slug: 'legea-334',
+    officialUrl: 'https://legislatie.just.ro/Public/DetaliiDocument/237775',
     menuLabel: 'Legea 334',
     pageTitle: 'Legea nr. 334/2006 privind finanțarea partidelor politice',
-    description: 'Cadrul legal pentru finanțarea partidelor politice și a campaniilor electorale.',
+    description: 'Copie de arhivă. Verifică forma aplicabilă pe Portalul Legislativ.',
     assetPath: '/documents/Legea_334_2006_finantarea_partidelor.html',
   },
   {

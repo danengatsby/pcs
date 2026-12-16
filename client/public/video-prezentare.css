@@ -1,0 +1,49 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #172b43;
+  background: #f3f6f9;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
+header { background: #07172b; color: #fff; }
+.header-inner, main, footer { width: min(100% - 32px, 1040px); margin-inline: auto; }
+.header-inner { min-height: 72px; display: flex; align-items: center; }
+.brand { color: #fff; font-weight: 700; text-decoration: none; letter-spacing: .01em; }
+.brand-mark { display: inline-grid; place-items: center; width: 42px; height: 34px; margin-right: 10px; border: 1px solid #d0a546; border-radius: 8px; color: #f2cb68; }
+main { flex: 1; padding-block: clamp(24px, 5vw, 56px); }
+.back { display: inline-flex; gap: 8px; align-items: center; margin-bottom: 22px; color: #176447; font-weight: 650; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.card { padding: clamp(20px, 4vw, 42px); border: 1px solid #dce4ec; border-radius: 22px; background: #fff; box-shadow: 0 16px 42px rgb(23 43 67 / 8%); }
+.kicker { margin: 0 0 10px; color: #267a58; font-size: .82rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+h1 { margin: 0; color: #122944; font-size: clamp(1.7rem, 4vw, 2.6rem); line-height: 1.15; }
+.intro { max-width: 720px; margin: 14px 0 24px; color: #5d6b7b; font-size: 1.08rem; line-height: 1.6; }
+video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; background: #061629; }
+.note { margin: 12px 0 0; color: #53667c; font-size: .92rem; }
+footer { padding-block: 18px 26px; color: #526175; font-size: .92rem; }
+footer a { color: #176447; font-weight: 650; }
+@media (max-width: 560px) {
+  .header-inner, main, footer { width: min(100% - 24px, 1040px); }
+  .card { border-radius: 16px; }
+}
+
+h2 { font-size: 1.4rem; margin: 0 0 16px; }
+#capitole { margin-top: 30px; scroll-margin-top: 20px; }
+.chapters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(345px, 100%), 1fr)); gap: 8px; }
+.chapters button { display: flex; padding: 14px; gap: 14px; align-items: baseline; font: inherit; font-weight: 600; cursor: pointer; color: #122944; background: #f3f6f9; border: 1px solid #dce4ec; border-radius: 10px; text-align: left; }
+.chapters span { color: #176447; font-variant-numeric: tabular-nums; }
+.chapters button:is(:hover, [aria-current]) { background: #e6f4ed; border-color: #207d58; }
+.links { display: flex; gap: 12px 24px; flex-wrap: wrap; margin-top: 20px; }
+.links a, summary { color: #176447; font-weight: 700; }
+summary { cursor: pointer; font-size: 1.16rem; padding: 22px 0 8px; }
+details p { max-width: 70ch; line-height: 1.65; font-size: 1.12rem; margin: 8px 0 20px; }
+h3 { margin-bottom: 0; }
+@media (max-width: 560px) {
+  .brand { display: flex; align-items: center; }
+  .brand-mark { flex-shrink: 0; }
+  .card { padding-inline: 14px; }
+  video { width: calc(100% + 28px); margin-inline: -14px; border-radius: 0; }
+}
+.chapters h3 { grid-column: 1 / -1; margin: 14px 0 2px; color: #176447; font-size: 1.1rem; }
+.chapters h3:first-child { margin-top: 0; }
+.chapters button { line-height: 1.35; }

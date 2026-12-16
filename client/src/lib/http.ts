@@ -40,12 +40,12 @@ type ApiEnvelopeRequestOptions<T, M> = ApiRequestBaseOptions & {
 }
 
 type ApiRequestConfig<T> = ApiRequestOptions<T> & {
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
 }
 
 type ApiEnvelopeRequestConfig<T, M> = ApiEnvelopeRequestOptions<T, M> & {
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
 }
 
@@ -62,6 +62,10 @@ export async function apiGetEnvelope<T, M>(
 
 export async function apiPost<T>(path: string, body: unknown, options: ApiRequestOptions<T> = {}): Promise<ApiResponse<T>> {
   return apiRequest<T>(path, { method: 'POST', body, ...options })
+}
+
+export async function apiPut<T>(path: string, body: unknown, options: ApiRequestOptions<T> = {}): Promise<ApiResponse<T>> {
+  return apiRequest<T>(path, { method: 'PUT', body, ...options })
 }
 
 export async function apiPatch<T>(
@@ -141,7 +145,7 @@ async function apiRequestEnvelope<T, M>(
 
 async function fetchApi(
   path: string,
-  opts: { method: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown } & ApiRequestBaseOptions,
+  opts: { method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown } & ApiRequestBaseOptions,
 ): Promise<{ res: Response; raw: unknown }> {
   const headers: Record<string, string> = {
     Accept: 'application/json',

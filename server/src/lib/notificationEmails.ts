@@ -189,33 +189,17 @@ export async function sendVolunteerSignupNotificationEmail(
   });
 }
 
-export async function sendVolunteerSignupAdminNotificationEmail(
-  input: VolunteerSignupNotificationInput
-): Promise<void> {
+export async function sendVolunteerSignupAdminNotificationEmail(): Promise<void> {
   await queueNotification("volunteer.signup_admin_email", {
     to: [registrationNotificationRecipient],
     subject: "Cerere nouă de aderare PCS",
-    text: buildVolunteerSignupAdminNotificationText(input),
+    text: [
+      "A fost primită o cerere nouă de aderare PCS.",
+      "",
+      "Pentru revizuire, deschide registrul de aderare din contul administrativ autorizat.",
+      "Această notificare nu conține datele solicitantului.",
+    ].join("\n"),
   });
-}
-
-export function buildVolunteerSignupAdminNotificationText(
-  input: VolunteerSignupNotificationInput
-): string {
-  return [
-    "A fost primită o cerere nouă de aderare PCS.",
-    "",
-    `Nume complet: ${input.fullName}`,
-    `Email: ${input.email}`,
-    `Telefon: ${input.phone.trim() || "-"}`,
-    `Județ: ${input.county}`,
-    `Localitate: ${input.locality}`,
-    `Competențe: ${input.skills.trim() || "-"}`,
-    `Motivație: ${input.motivation.trim() || "-"}`,
-    "",
-    "Parola nu este transmisă prin email. Utilizatorul poate solicita un link unic de resetare la:",
-    "https://pcsen.online/auth/password-reset",
-  ].join("\n");
 }
 
 export function buildVolunteerSignupNotificationText(

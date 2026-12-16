@@ -9,10 +9,11 @@ import { AdminHomePage, RequireCapability } from '@features/adminShell/AdminPage
 import { CommunicationsPage } from '@features/adminShell/CommunicationsPage'
 import { PrivacyRequestsPage } from '@features/adminPrivacy/PrivacyRequestsPage'
 import { SiteVisitsPage } from '@features/siteVisits/SiteVisitsPage'
-import { SiteVisitConsent } from '@features/siteVisits/SiteVisitConsent'
+import { RouteScroll } from './layout/RouteScroll'
 import {
   loadAdminMembersDashboardPage,
   loadAuthPolicyPage,
+  loadBlogPage,
   loadContactPage,
   loadDocumentPage,
   loadExecutiveDashboardPage,
@@ -36,6 +37,7 @@ const routeFallback = <div style={{ padding: 24 }}>Se încarcă...</div>
 function renderRoute(element: ReactNode) {
   return (
     <Suspense fallback={routeFallback}>
+      <RouteScroll />
       {element}
     </Suspense>
   )
@@ -62,6 +64,7 @@ function lazyNamed<TProps>(
 const HomePage = lazyNamed(loadHomePage, 'HomePage')
 const NewsCommunicationPage = lazyNamed(loadHomeTopicPages, 'NewsCommunicationPage')
 const TransparencyPage = lazyNamed(loadHomeTopicPages, 'TransparencyPage')
+const BlogPage = lazyNamed(loadBlogPage, 'BlogPage')
 const NewsListPage = lazyNamed(loadNewsListPage, 'NewsListPage')
 const NewsDetailPage = lazyNamed(loadNewsDetailPage, 'NewsDetailPage')
 const AuthPolicyPage = lazyNamed(loadAuthPolicyPage, 'AuthPolicyPage')
@@ -72,6 +75,7 @@ const PasswordResetPages = lazyNamed(() => import('@features/auth/routes/Passwor
 const PasswordResetCompletePage = lazyNamed(() => import('@features/auth/routes/PasswordResetPage'), 'PasswordResetCompletePage')
 const UserProfilePage = lazyNamed(loadUserProfilePage, 'UserProfilePage')
 const ContactPage = lazyNamed(loadContactPage, 'ContactPage')
+const MembershipPage = lazyNamed(loadContactPage, 'MembershipPage')
 const ExecutiveDashboardPage = lazyNamed(loadExecutiveDashboardPage, 'ExecutiveDashboardPage')
 const TerritorialOrganizationsPage = lazyNamed(loadTerritorialOrganizationsPage, 'TerritorialOrganizationsPage')
 const AdminMembersDashboardPage = lazyNamed(loadAdminMembersDashboardPage, 'AdminMembersDashboardPage')
@@ -82,15 +86,11 @@ const MobilizationPage = lazyNamed(loadMobilizationPage, 'MobilizationPage')
 const PoliticalOperationsPage = lazyNamed(loadPoliticalOperationsPage, 'PoliticalOperationsPage')
 const CongressPage = lazyNamed(loadCongressPage, 'CongressPage')
 const ArbitrationPage = lazyNamed(loadArbitrationPage, 'ArbitrationPage')
+const NewsAdminPage = lazyNamed(() => import('@features/adminShell/NewsAdminPage'), 'NewsAdminPage')
 const TreasuryPage = lazyNamed(() => import('@features/adminRecords/TreasuryPage'), 'TreasuryPage')
 const ParliamentaryPage = lazyNamed(() => import('@features/adminRecords/ParliamentaryPage'), 'ParliamentaryPage')
 
 export const router = createBrowserRouter([
-  {
-    path: '/manifest',
-    element: <>{renderRoute(<ManifestPage />)}<SiteVisitConsent /></>,
-    errorElement: routeErrorElement,
-  },
   {
     element: <AppLayout />,
     errorElement: routeErrorElement,
@@ -102,6 +102,8 @@ export const router = createBrowserRouter([
       { path: '/initiative/transparenta', element: renderRoute(<TransparencyPage />) },
       { path: '/news', element: renderRoute(<NewsListPage />) },
       { path: '/news/:id', element: renderRoute(<NewsDetailPage />) },
+      { path: '/blog', element: renderRoute(<BlogPage />) },
+      { path: '/blog/:id', element: renderRoute(<BlogPage />) },
       { path: '/documente/:documentSlug', element: renderRoute(<DocumentPage />) },
       { path: '/auth/policy', element: renderRoute(<AuthPolicyPage />) },
       { path: '/auth/signin', element: renderRoute(<SigninPage />) },
@@ -122,6 +124,7 @@ export const router = createBrowserRouter([
         element: <RequireAdmin><AdminLayout /></RequireAdmin>,
         children: [
           { index: true, element: <AdminHomePage /> },
+          { path: 'news', element: <RequireCapability capability="content.write">{renderRoute(<NewsAdminPage />)}</RequireCapability> },
           { path: 'treasury', element: <RequireCapability capability="finance.read">{renderRoute(<TreasuryPage />)}</RequireCapability> },
           { path: 'parliamentary', element: <RequireCapability capability="parliamentary.read">{renderRoute(<ParliamentaryPage />)}</RequireCapability> },
           { path: 'dashboard', element: <RequireCapability capability="executive.read">{renderRoute(<ExecutiveDashboardPage />)}</RequireCapability> },
@@ -137,6 +140,8 @@ export const router = createBrowserRouter([
           { path: '*', element: <NotFoundPage /> },
         ],
       },
+      { path: '/manifest', element: renderRoute(<ManifestPage />) },
+      { path: '/aderare', element: renderRoute(<MembershipPage />) },
       { path: '/contact', element: renderRoute(<ContactPage />) },
       { path: '*', element: <NotFoundPage /> },
     ],

@@ -109,6 +109,8 @@ export function JoinRequestForm({
         county: join.county,
         locality: join.locality,
         motivation: join.motivation,
+        privacyConsent: true,
+        privacyConsentVersion: 'aderare-v2',
         skills: join.skills,
         website: join.website,
       })
@@ -137,11 +139,14 @@ export function JoinRequestForm({
   }
 
   return (
-    <section className="card contact-card">
+    <section className="card contact-card" id="formular-aderare" aria-labelledby="join-form-title">
       <div className="stack-12">
-        <h2>Cerere de aderare</h2>
+        <h2 id="join-form-title">Cerere de aderare</h2>
         <p className="muted">
           Completează datele pentru a trimite cererea. Contul rămâne susținător până la validarea administrativă.
+        </p>
+        <p className="join-form__data-note">
+          Aproximativ 3 minute, în 2 pași. Sunt necesare numele, e-mailul, parola, județul, localitatea și citirea informării; telefonul, competențele și motivația sunt opționale.
         </p>
       </div>
 
@@ -268,7 +273,7 @@ export function JoinRequestForm({
                   {showPassword ? 'Ascunde parola' : 'Arată parola'}
                 </button>
               </div>
-              <small className="field-hint">Minim 6 caractere, cu cel puțin o literă și o cifră.</small>
+              <small className="field-hint">Cont nou: minimum 12 caractere, cu cel puțin o literă și o cifră. Dacă ai deja cont, folosește parola actuală.</small>
             </div>
 
             <Input
@@ -280,17 +285,16 @@ export function JoinRequestForm({
             />
 
             <label className="field">
-              <span>De ce vrei să te implici?</span>
+              <span>Motivație (opțional)</span>
               <textarea
                 name="motivation"
                 value={join.motivation}
                 onChange={updateField('motivation')}
-                required
-                minLength={10}
                 maxLength={1500}
                 rows={4}
-                placeholder="Spune-ne pe scurt ce te motivează (minim 10 caractere)."
+                placeholder="Dacă dorești, menționează pe scurt ce te interesează."
               />
+              <small className="field-hint">Nu este necesară o motivație pentru trimiterea cererii. Dacă scrii aici, evită date medicale sau alte detalii sensibile.</small>
             </label>
 
             <label className="field checkbox join-form__agreement">
@@ -301,13 +305,23 @@ export function JoinRequestForm({
                 onChange={updateField('agreement')}
               />
               <span className="muted">
-                Sunt de acord cu prelucrarea datelor conform{' '}
+                Îmi dau acordul explicit pentru prelucrarea datelor necesare analizării cererii de aderare și administrării contului, conform{' '}
                 <a className="text-link" href="/documente/regulament-gdpr" target="_blank" rel="noreferrer">
                   regulamentului GDPR
                 </a>
                 .
               </span>
             </label>
+            <p className="join-form__data-note">
+              O cerere de aderare poate dezvălui opinii politice, categorie specială de date prevăzută la{' '}
+              <a className="text-link" href="https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng" target="_blank" rel="noreferrer">art. 9 GDPR</a>.
+              {' '}Cererea este păstrată în registrul intern și poate fi consultată de conturile autorizate pentru gestionarea aderărilor. Se trimite la pensio53@gmail.com doar o alertă administrativă, fără datele solicitantului.
+              {' '}Regulamentul GDPR public este pentru consultare; temeiul juridic final și perioada de păstrare nu sunt confirmate în documentul disponibil. Cere clarificări înainte de trimitere dacă ai întrebări. Statisticile de navigare sunt separate și nu sunt asociate cererii. Citește{' '}
+              <a className="text-link" href="/documente/regulament-gdpr" target="_blank" rel="noreferrer">Regulamentul GDPR</a>.
+              {' '}Pentru o întrebare fără cerere, folosește pagina de{' '}
+              <a className="text-link" href="/contact">contact</a>. Pentru acces, rectificare sau ștergere, folosește{' '}
+              <a className="text-link" href="/contact#drepturi-gdpr">formularul privind datele personale</a>.
+            </p>
           </div>
         )}
 

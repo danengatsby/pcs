@@ -183,7 +183,7 @@ export function UserProfilePage() {
               <div className="profile-page__detail"><dt>Data cererii</dt><dd>{formatDate(portal.membership.applicationAt)}</dd></div>
               <div className="profile-page__detail"><dt>Cotizație de achitat</dt><dd>{portal.dues.dueAmount.toLocaleString('ro-RO')} {portal.dues.currency}</dd></div>
             </dl>
-          ) : <p>Contul nu are încă o cerere de aderare asociată. <Link className="text-link" to="/contact">Depune cererea</Link>.</p>}
+          ) : <p>Contul nu are încă o cerere de aderare asociată. <Link className="text-link" to="/aderare">Depune cererea</Link>.</p>}
         </article>
       </section>
 

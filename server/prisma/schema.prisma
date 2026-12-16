@@ -32,7 +32,6 @@ model User {
   organizationMandates    OrganizationLeadershipMandate[]
   membershipRecord        MembershipRecord?               @relation("MembershipSubjectUser")
   dataSubjectRequests     DataSubjectRequest[]             @relation("DataSubjectRequestSubject")
-  websiteVisitSessions    WebsiteVisitSession[]            @relation("WebsiteVisitRegisteredUser")
   privacyRequestsHandled  DataSubjectRequest[]             @relation("DataSubjectRequestHandler")
   membershipsCreated      MembershipRecord[]              @relation("MembershipCreatedBy")
   membershipsUpdated      MembershipRecord[]              @relation("MembershipUpdatedBy")
@@ -180,6 +179,9 @@ model Volunteer {
   locality           String            @db.VarChar(120)
   skills             String            @db.VarChar(220)
   motivation         String            @db.Text
+  privacyConsent    Boolean           @default(false) @map("privacy_consent")
+  privacyConsentVersion String        @default("not-recorded") @map("privacy_consent_version") @db.VarChar(40)
+  privacyConsentAt  DateTime?         @map("privacy_consent_at") @db.Timestamptz(6)
   workflowStatus     String            @default("nou") @map("workflow_status") @db.VarChar(20)
   isDemo             Boolean           @default(false) @map("is_demo")
   internalNotes      String            @default("") @map("internal_notes") @db.Text
@@ -297,6 +299,13 @@ model DataSubjectRequest {
   @@map("data_subject_requests")
 }
 
+model PublicVisitTotal {
+  visitDay DateTime @id @map("visit_day") @db.Date
+  visits   BigInt
+
+  @@map("public_visit_totals")
+}
+
 model WebsiteVisitSession {
   id                    BigInt    @id @default(autoincrement()) @db.BigInt
   visitorTokenHash      String    @unique @map("visitor_token_hash") @db.Char(64)
@@ -305,15 +314,11 @@ model WebsiteVisitSession {
   pages                 String[]  @default([])
   consentGrantedAt      DateTime  @map("consent_granted_at") @db.Timestamptz(6)
   consentVersion        Int       @default(1) @map("consent_version")
-  registeredUserId      BigInt?   @map("registered_user_id") @db.BigInt
-  registeredUser        User?     @relation("WebsiteVisitRegisteredUser", fields: [registeredUserId], references: [id], onDelete: SetNull)
-  registeredAt          DateTime? @map("registered_at") @db.Timestamptz(6)
   firstVisitedAt        DateTime  @default(now()) @map("first_visited_at") @db.Timestamptz(6)
   lastVisitedAt         DateTime  @default(now()) @map("last_visited_at") @db.Timestamptz(6)
 
   @@index([lastVisitedAt(sort: Desc)], map: "idx_website_visit_sessions_last_visited")
   @@index([firstVisitedAt], map: "idx_website_visit_sessions_first_visited")
-  @@index([registeredUserId, lastVisitedAt(sort: Desc)], map: "idx_website_visit_sessions_registered_user")
   @@map("website_visit_sessions")
 }
 

@@ -66,6 +66,8 @@ function opentelemetryBrowserCompatibilityPlugin() {
 }
 
 // https://vite.dev/config/
+const apiProxyTarget = process.env.PCS_API_PROXY_TARGET ?? 'http://localhost:4000'
+
 export default defineConfig({
   plugins: [opentelemetryBrowserCompatibilityPlugin(), react()],
   build: {
@@ -89,7 +91,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:4000',
+        target: apiProxyTarget,
         changeOrigin: true,
       },
     },

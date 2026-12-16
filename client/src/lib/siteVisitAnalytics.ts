@@ -24,9 +24,10 @@ export async function collectSitePageVisit(pagePath: string): Promise<void> {
 }
 
 export async function revokeSiteVisitConsent(): Promise<void> {
-  await apiPost<{ revoked: boolean }>('/api/site-visits/revoke', {}, {
+  const result = await apiPost<{ revoked: boolean }>('/api/site-visits/revoke', {}, {
     headers: { 'X-PCS-Analytics-Consent': 'revoked' },
   })
+  if (!result.ok) throw new Error(result.error.message)
 }
 
 export function isPublicAnalyticsPage(path: string): boolean {

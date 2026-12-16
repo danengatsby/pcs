@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { resolveDocumentTitle } from './documentTitle'
 
-const titles = { '/': 'PCS — Partidul Conservator al Seniorilor', '/contact': 'Contact și aderare la PCS | PCS' }
+const titles = { '/': 'PCS — Partidul Conservator al Seniorilor', '/contact': 'Contact PCS | PCS' }
 
 describe('resolveDocumentTitle', () => {
   it('folosește titlul exact al paginii, ignorând slash-ul final', () => {
-    expect(resolveDocumentTitle('/contact/', titles)).toBe('Contact și aderare la PCS | PCS')
+    expect(resolveDocumentTitle('/contact/', titles)).toBe('Contact PCS | PCS')
   })
   it('are titluri generice pentru știri și administrare', () => {
     expect(resolveDocumentTitle('/news/42', titles)).toBe('Știre PCS | PCS')

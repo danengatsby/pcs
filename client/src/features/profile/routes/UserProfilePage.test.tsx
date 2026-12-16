@@ -7,6 +7,10 @@ import { UserProfilePage } from './UserProfilePage'
 
 vi.mock('@features/memberPortal/hooks/useMemberPortal', () => ({ useMemberPortal: vi.fn() }))
 
+vi.mock('../hooks/usePrivacyRequests', () => ({
+  usePrivacyRequests: () => ({ requests: [], loading: false, saving: false, error: null }),
+}))
+
 const portalActions = {
   reload: vi.fn(),
   respondEvent: vi.fn(),
@@ -59,6 +63,7 @@ describe('UserProfilePage', () => {
     expect(screen.getByText('user@example.test')).toBeInTheDocument()
     expect(screen.getByText('Aderent')).toBeInTheDocument()
     expect(screen.getByText('42')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Depune cererea' })).toHaveAttribute('href', '/aderare')
   })
 
   it('shows admin shortcuts for users with administrative access', () => {

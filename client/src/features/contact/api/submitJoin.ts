@@ -1,6 +1,5 @@
 import { callOpenApiData, openApiClients } from '../../../lib/openapi'
 import type { components } from '../../../generated/openapi/schema'
-import { readSiteAnalyticsConsent } from '@lib/siteVisitAnalytics'
 
 export type SubmitJoinRequest = {
   fullName: string
@@ -10,7 +9,9 @@ export type SubmitJoinRequest = {
   county: string
   locality: string
   skills?: string
-  motivation: string
+  motivation?: string
+  privacyConsent: true
+  privacyConsentVersion: 'aderare-v2'
   website?: string
 }
 
@@ -21,7 +22,6 @@ export type SubmitJoinResponse = {
 export async function submitJoin(payload: SubmitJoinRequest): Promise<SubmitJoinResponse> {
   const res = await callOpenApiData(() => openApiClients.volunteers.createVolunteer({
     volunteerSignupInput: toVolunteerSignupInput(payload),
-    analyticsConsent: readSiteAnalyticsConsent() === 'accepted' ? 'accepted' : 'refused',
   }))
 
   if (!res.ok) {
@@ -31,6 +31,8 @@ export async function submitJoin(payload: SubmitJoinRequest): Promise<SubmitJoin
         throw new Error('Există deja o cerere/înscriere cu acest email.')
       case 'VOLUNTEER_ACCOUNT_EXISTS':
         throw new Error('Există deja un cont pentru acest email. Folosește parola contului existent.')
+      case 'VOLUNTEER_PASSWORD_TOO_SHORT':
+        throw new Error(res.error.message)
       case 'VOLUNTEER_INVALID_COUNTY':
         throw new Error('Județ invalid. Alege un județ din listă.')
       case 'VOLUNTEER_VALIDATION_FAILED':
@@ -67,7 +69,9 @@ function toVolunteerSignupInput(payload: SubmitJoinRequest): components['schemas
     county: payload.county,
     locality: payload.locality,
     skills: payload.skills ?? '',
-    motivation: payload.motivation,
+    motivation: payload.motivation ?? '',
+    privacyConsent: payload.privacyConsent,
+    privacyConsentVersion: payload.privacyConsentVersion,
     website: payload.website ?? '',
   }
 }

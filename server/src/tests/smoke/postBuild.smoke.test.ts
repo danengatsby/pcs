@@ -112,6 +112,8 @@ test("post-build smoke should cover auth basic, members, and volunteers admin fl
         fullName: "Smoke Volunteer",
         email: volunteerEmail,
         password,
+        privacyConsent: true,
+        privacyConsentVersion: "aderare-v2",
         phone: "0712345678",
         county: "Iasi",
         locality: "Iasi",

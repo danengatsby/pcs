@@ -1,37 +1,128 @@
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useCounties } from '../hooks/useCounties'
 import { usePublicOrganizations } from '../hooks/usePublicOrganizations'
 import { JoinRequestForm } from '../components/JoinRequestForm'
 import { PrivacyRightsForm } from '../components/PrivacyRightsForm'
+import { publicContactEmail } from '../publicContactEmail'
+import { headquarters } from '../headquarters'
 
-const statutoryHeadquarters = 'Blv. Poitiers nr.2, Iași, județul Iași'
-const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(statutoryHeadquarters)}`
+const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(headquarters)}`
 
-const publicContactEmail = import.meta.env.VITE_PUBLIC_CONTACT_EMAIL?.trim() || 'pensio53@gmail.com'
-const publicContactPhone = import.meta.env.VITE_PUBLIC_CONTACT_PHONE?.trim() || '0743.598.387'
+const publicContactPhone = import.meta.env.VITE_PUBLIC_CONTACT_PHONE?.trim()
 const publicOfficeHours = import.meta.env.VITE_PUBLIC_OFFICE_HOURS?.trim()
   || 'Audiențe și întâlniri numai cu programare confirmată în prealabil.'
 
 const responsibilities = [
   {
-    area: 'Corespondență oficială și audiențe',
-    title: 'Secretariatul General',
-    description: 'Primește petiții, solicitări instituționale, invitații și cereri de audiență adresate conducerii PCS.',
+    area: 'Petiții și audiențe',
+    title: 'Solicitări generale',
+    description: 'Trimite petiții, invitații sau cereri de audiență la adresa publicată și indică în subiect ce răspuns cauți.',
   },
   {
-    area: 'Filiale și probleme locale',
-    title: 'Organizațiile teritoriale',
-    description: 'Preiau sesizările din comunitate și coordonează activitatea membrilor la nivel județean și local.',
+    area: 'Probleme locale',
+    title: 'Îndrumare pentru județul tău',
+    description: 'Menționează județul și localitatea. Registrul public nu afișează deocamdată organizații teritoriale active.',
   },
   {
-    area: 'Presă și poziții publice',
-    title: 'Biroul de comunicare',
-    description: 'Gestionează solicitările jurnaliștilor, comunicatele și punctele de vedere oficiale ale partidului.',
+    area: 'Solicitări media',
+    title: 'Presa și comunicare',
+    description: 'Trimite solicitarea la adresa publicată și precizează publicația, termenul și subiectul.',
   },
 ]
 
+export function MembershipPage() {
+  const { loading, error, counties } = useCounties()
+  const {
+    organizations,
+    loading: organizationsLoading,
+    error: organizationsError,
+  } = usePublicOrganizations()
+  const hasPublicTerritorialOrganizations = organizations.some(
+    (organization) => organization.level !== 'national',
+  )
+
+  return (
+    <section className="contact-membership" id="aderare" aria-labelledby="contact-membership-title">
+      <div className="contact-membership__intro">
+        <h1 id="contact-membership-title">Aderare la PCS</h1>
+        <p>Formularul creează un cont în care poți urmări stadiul cererii. Telefonul și competențele sunt opționale.</p>
+        <a className="btn primary contact-membership__jump" href="#formular-aderare">
+          Mergi la formular
+        </a>
+
+        <div className="membership-document-note" role="note">
+          <strong>Statutul public este o copie pentru consultare.</strong>
+          <p>
+            Data adoptării, referința actului de aprobare și pasajele privind înregistrarea nu sunt confirmate în copia disponibilă.
+            Acest document nu confirmă înregistrarea juridică a PCS. Verifică informațiile direct în registrul public.
+          </p>
+          <a href="https://www.tribunalulbucuresti.ro/index.php/partide-si-aliante-politice/partide-politice/partide-politice" target="_blank" rel="noreferrer">
+            Registrul partidelor politice — Tribunalul București ↗
+          </a>
+        </div>
+
+        <h2>Ce se întâmplă după trimitere?</h2>
+        <ol>
+          <li>Primești confirmarea prin e-mail. Până la aprobare, contul are statut de susținător.</li>
+          <li>Formularul nu atribuie automat o filială sau un responsabil. Copia statutului publicată pentru consultare prevede trimiterea cererii la organizația teritorială de la domiciliu.</li>
+          <li>{hasPublicTerritorialOrganizations
+            ? 'Termenul de 30 de zile este prevăzut în copia statutului pentru consultare.'
+            : 'Registrul public nu afișează filiale active. Secretariatul trebuie să confirme cine preia cererea și dacă termenul de 30 de zile din copia statutului se aplică în acest caz.'}
+            {' '}Poți urmări stadiul în <Link className="text-link" to="/profil">profilul tău</Link> și poți cere îndrumare la{' '}
+            <a className="text-link" href={`mailto:${publicContactEmail}?subject=${encodeURIComponent('Organizația care preia cererile de aderare')}`}>Secretariatul PCS</a>.</li>
+        </ol>
+
+        {organizationsLoading ? <p role="status">Se verifică registrul organizațional public…</p> : null}
+        {!organizationsLoading && organizationsError ? (
+          <div className="membership-routing-note" role="status">
+            <strong>Registrul organizațional nu a putut fi verificat.</strong>
+            <p>Confirmă cu Secretariatul organizația care preia cererile din județul tău.</p>
+            <a href={`mailto:${publicContactEmail}?subject=${encodeURIComponent('Organizația care preia cererile de aderare')}`}>
+              Scrie Secretariatului: {publicContactEmail}
+            </a>
+          </div>
+        ) : null}
+        {!organizationsLoading && !organizationsError && !hasPublicTerritorialOrganizations ? (
+          <div className="membership-routing-note" role="status">
+            <strong>Registrul public nu afișează organizații teritoriale active.</strong>
+            <p>Statutul prevede verificarea cererii la nivel teritorial. Confirmă cu Secretariatul cine o preia în județul tău.</p>
+            <a href={`mailto:${publicContactEmail}?subject=${encodeURIComponent('Organizația care preia cererile de aderare')}`}>
+              Scrie Secretariatului: {publicContactEmail}
+            </a>
+          </div>
+        ) : null}
+
+        <section className="membership-facts" aria-labelledby="membership-facts-title">
+          <h2 id="membership-facts-title">Condiții, drepturi și responsabilități</h2>
+          <p>Rezumatul de mai jos descrie copia statutului disponibilă pentru consultare; datele de adoptare și înregistrare nu sunt confirmate.</p>
+          <ul>
+            <li>Statutul prevede cetățenia română, dreptul de vot, aderarea la valorile și programul PCS și lipsa calității de membru al altui partid. Sunt prevăzute și incompatibilități legale.</li>
+            <li>Copia statutului folosește formulări diferite despre cotizație: lunară la obligațiile membrilor și anuală la sursele de finanțare. Suma și periodicitatea aplicabile nu sunt confirmate; întreabă Secretariatul înainte de a trimite cererea.</li>
+          </ul>
+          <p>Aderarea este voluntară. <Link className="text-link" to="/documente/legea-14#cap2">Legea partidelor politice, capitolul despre membri →</Link></p>
+          <details>
+            <summary>Vezi pe scurt drepturile și obligațiile membrilor</summary>
+            <p>Drepturile prevăzute includ participarea la activități, alegerea și ocuparea funcțiilor interne, susținerea unei candidaturi, consultarea rapoartelor financiare, formularea de petiții, retragerea prin cerere scrisă fără justificare și dreptul la apărare în proceduri disciplinare.</p>
+            <p>Obligațiile prevăzute includ respectarea Statutului, programului și hotărârilor, plata cotizației stabilite, participarea la activitatea organizației, respectarea deciziilor votate și evitarea acțiunilor care prejudiciază partidul sau a calității simultane de membru al altui partid.</p>
+          </details>
+          <p><Link className="text-link" to="/documente/statut#cap3">Citește articolele 6–8 din Statut →</Link></p>
+        </section>
+
+        <p><Link className="text-link" to="/contact">Ai o întrebare? Contactează PCS</Link></p>
+      </div>
+      <JoinRequestForm countiesLoading={loading} countiesError={error} counties={counties} />
+    </section>
+  )
+}
+
 export function ContactPage() {
-  const { loading: countiesLoading, error: countiesError, counties } = useCounties()
+  const { hash, search } = useLocation()
+  if (hash === '#aderare') return <Navigate replace to={{ pathname: '/aderare', search }} />
+  return <ContactDetails />
+}
+
+function ContactDetails() {
   const {
     organizations,
     loading: organizationsLoading,
@@ -39,128 +130,42 @@ export function ContactPage() {
   } = usePublicOrganizations()
 
   const nationalOrganization = organizations.find((organization) => organization.level === 'national')
-  const branches = organizations.filter((organization) => organization.level !== 'national')
-  const headquarters = nationalOrganization?.headquarters || statutoryHeadquarters
+  const { counties = [] } = useCounties()
+  const [county, setCounty] = useState('')
+  const branches = organizations.filter((org) => org.level !== 'national' && (
+    !county || org.county === county || org.territories.some((label) => label === county || label.endsWith(`, ${county}`))
+  ))
   const generalEmail = nationalOrganization?.officialEmail || publicContactEmail
-  const generalPhone = nationalOrganization?.phone || publicContactPhone
+  const branchEmail = `mailto:${generalEmail}?subject=${encodeURIComponent('Informații despre organizația teritorială' + (county ? ' – ' + county : ''))}`
+  const generalPhone = nationalOrganization?.phone?.trim() || publicContactPhone
+  const phoneHref = generalPhone ? `tel:${generalPhone.replace(/[^\d+]/g, '')}` : null
   const nationalLeaders = nationalOrganization?.leaders ?? []
 
   return (
-    <div className="contact-page">
-      <section className="contact-hero">
+    <div className="contact-page" aria-busy={organizationsLoading}>
+      <section className="contact-hero contact-section" id="coordonate" aria-labelledby="contact-title">
         <div>
-          <div className="hero-kicker">Contact oficial PCS</div>
-          <h1>Suntem aici pentru dialog, nu doar pentru înscrieri.</h1>
-          <p className="lead">
-            Găsește sediul central, canalele instituționale și organizația din teritoriu. Formularul de aderare este
-            disponibil separat, la finalul paginii.
-          </p>
-          <div className="hero-actions">
-            <a className="btn primary" href="#aderare">Aderă la PCS</a>
-            <a className="btn" href="#coordonate">Date de contact</a>
-            <a className="btn" href="#filiale">Găsește filiala</a>
+          <h1 id="contact-title">Contact PCS</h1>
+          <p className="lead">Pentru informații sau programări, scrie echipei naționale.</p>
+          <div className="contact-channels">
+            {phoneHref ? <a href={phoneHref}>{generalPhone}</a> : null}
+            <a href={`mailto:${generalEmail}`}>{generalEmail}</a>
+              {!phoneHref ? <span className="contact-channel-note">Nu este publicat un număr de telefon.</span> : null}
           </div>
         </div>
         <aside className="contact-hero__aside">
-          <span>Răspundem prin canalul potrivit</span>
-          <strong>Instituțional · Teritorial · Aderare</strong>
-          <p>Pentru un răspuns mai rapid, menționează localitatea și subiectul solicitării.</p>
+          <span>Sediu central</span>
+          <strong>{headquarters}</strong>
+          <a className="text-link" href={mapsUrl} target="_blank" rel="noreferrer">Deschide harta ↗</a>
+          <p>{publicOfficeHours}</p>
         </aside>
       </section>
-
-      <section className="contact-section" id="coordonate" aria-labelledby="contact-details-title">
-        <div className="contact-section__heading">
-          <div>
-            <div className="hero-kicker">Coordonate oficiale</div>
-            <h2 id="contact-details-title">Contactează sediul central</h2>
-          </div>
-          <p>Datele sunt preluate din statut și din registrul organizațional public al PCS.</p>
-        </div>
-
-        <div className="contact-details">
-          <article className="contact-detail-card contact-detail-card--wide">
-            <span className="contact-detail-card__label">Sediu central</span>
-            <strong>{headquarters}</strong>
-            <p>Corespondența oficială poate fi transmisă în atenția Secretariatului General.</p>
-            <a className="text-link" href={mapsUrl} target="_blank" rel="noreferrer">
-              Deschide adresa pe hartă ↗
-            </a>
-          </article>
-
-          <article className="contact-detail-card">
-            <span className="contact-detail-card__label">Email general</span>
-            {generalEmail ? (
-              <a className="contact-detail-card__value" href={`mailto:${generalEmail}`}>{generalEmail}</a>
-            ) : (
-              <strong className="contact-detail-card__pending">În curs de publicare</strong>
-            )}
-            <p>{generalEmail ? 'Pentru petiții și corespondență instituțională.' : 'Folosește momentan corespondența la sediul central.'}</p>
-          </article>
-
-          <article className="contact-detail-card">
-            <span className="contact-detail-card__label">Telefon general /Whatsapp</span>
-            {generalPhone ? (
-              <a className="contact-detail-card__value" href={`tel:${generalPhone.replace(/[^\d+]/g, '')}`}>
-                {generalPhone}
-              </a>
-            ) : (
-              <strong className="contact-detail-card__pending">În curs de publicare</strong>
-            )}
-            <p>{generalPhone ? 'Apeluri și informații generale.' : 'Numărul va apărea aici după validarea oficială.'}</p>
-          </article>
-
-          <article className="contact-detail-card">
-            <span className="contact-detail-card__label">Program cu publicul</span>
-            <strong>{publicOfficeHours}</strong>
-            <p>Nu te deplasa la sediu fără o confirmare prealabilă.</p>
-          </article>
-        </div>
-      </section>
-
-      <section className="contact-section" id="drepturi-gdpr" aria-labelledby="privacy-rights-title">
-        <div className="contact-section__heading">
-          <div>
-            <div className="hero-kicker">Protecția datelor</div>
-            <h2 id="privacy-rights-title">Exercită-ți drepturile GDPR</h2>
-          </div>
-          <p>
-            Folosește acest formular și dacă ai trimis o cerere de voluntariat sau mobilizare fără să ai cont în
-            platformă. Cererea este verificată înainte de accesul la orice dosar.
-          </p>
-        </div>
-        <PrivacyRightsForm />
-      </section>
-
-      <section className="contact-section" id="conducere" aria-labelledby="contact-responsibilities-title">
-        <div className="contact-section__heading">
-          <div>
-            <div className="hero-kicker">Cine răspunde</div>
-            <h2 id="contact-responsibilities-title">Responsabili pe tipuri de solicitări</h2>
-          </div>
-          <p>Solicitările sunt direcționate după competență, nu amestecate cu cererile de aderare.</p>
-        </div>
-
-        <div className="contact-responsibilities">
-          {responsibilities.map((responsibility) => (
-            <article key={responsibility.title}>
-              <span>{responsibility.area}</span>
-              <h3>{responsibility.title}</h3>
-              <p>{responsibility.description}</p>
-            </article>
-          ))}
-        </div>
-
-        {nationalLeaders.length > 0 ? (
-          <div className="contact-national-leaders" aria-label="Responsabili naționali în funcție">
-            {nationalLeaders.map((leader) => (
-              <div key={`${leader.positionTitle}-${leader.fullName}`}>
-                <span>{leader.positionTitle}</span>
-                <strong>{leader.fullName}</strong>
-              </div>
-            ))}
-          </div>
-        ) : null}
-      </section>
+      <nav className="contact-shortcuts" aria-label="Informații și solicitări">
+        <Link className="btn" to="#filiale">Organizații locale</Link>
+        <Link className="btn" to="#conducere">Cine răspunde?</Link>
+        <Link className="btn" to="#drepturi-gdpr">Date personale</Link>
+        <Link className="btn" to="/aderare">Aderă la PCS</Link>
+      </nav>
 
       <section className="contact-section" id="filiale" aria-labelledby="contact-branches-title">
         <div className="contact-section__heading">
@@ -171,6 +176,15 @@ export function ContactPage() {
           <p>Sunt afișate exclusiv organizațiile active și datele aprobate editorial în registrul PCS.</p>
         </div>
 
+        {counties.length > 0 && (
+          <label className="field pcs-county">
+            <span>Județ sau municipiul București</span>
+            <select value={county} onChange={(event) => setCounty(event.target.value)}>
+              <option value="">Toate județele</option>
+              {counties.map((name) => <option key={name}>{name}</option>)}
+            </select>
+          </label>
+        )}
         {organizationsLoading ? <p className="contact-registry-state">Se încarcă registrul teritorial…</p> : null}
         {organizationsError ? (
           <div className="contact-registry-state contact-registry-state--empty" role="alert">
@@ -179,21 +193,21 @@ export function ContactPage() {
               Poți contacta echipa națională și menționa județul și localitatea, ca să primești îndrumare.
             </p>
             <div className="hero-actions">
-              <a className="btn primary" href={`mailto:${generalEmail}`}>Scrie echipei naționale</a>
-              <a className="btn" href={`tel:${generalPhone.replace(/[^\d+]/g, '')}`}>Sună la PCS</a>
+              <a className="btn primary" href={branchEmail}>Scrie echipei naționale</a>
+              {phoneHref ? <a className="btn" href={phoneHref}>Sună la PCS</a> : null}
             </div>
           </div>
         ) : null}
         {!organizationsLoading && !organizationsError && branches.length === 0 ? (
           <div className="contact-registry-state contact-registry-state--empty">
-            <strong>Nicio filială activă nu este încă publicată în registru.</strong>
+            <strong role="status">{county ? `Pentru ${county} nu este publicată o filială.` : 'Nu există încă filiale publicate în registru.'}</strong>
             <p>
               Contactează echipa națională și menționează județul și localitatea. Nu trebuie să completezi o cerere de
               aderare ca să ceri informații.
             </p>
             <div className="hero-actions">
-              <a className="btn primary" href={`mailto:${generalEmail}`}>Scrie echipei naționale</a>
-              <a className="btn" href={`tel:${generalPhone.replace(/[^\d+]/g, '')}`}>Sună la PCS</a>
+              <a className="btn primary" href={branchEmail}>Scrie echipei naționale</a>
+              {phoneHref ? <a className="btn" href={phoneHref}>Sună la PCS</a> : null}
               <a className="text-link" href="#coordonate">Vezi toate datele de contact</a>
             </div>
           </div>
@@ -205,7 +219,7 @@ export function ContactPage() {
               <article className="contact-branch" key={branch.id}>
                 <div className="contact-branch__header">
                   <div>
-                    <span>{branch.level === 'county' ? 'Organizație județeană' : 'Organizație locală'}</span>
+                    <span>{branch.level === 'county' ? 'Organizație județeană' : branch.level === 'municipal' ? 'Organizație municipală' : 'Organizație locală'}</span>
                     <h3>{branch.name}</h3>
                   </div>
                   <strong>{branch.territories.join(' · ') || branch.county}</strong>
@@ -238,28 +252,67 @@ export function ContactPage() {
         ) : null}
       </section>
 
-      <section className="contact-membership" id="aderare" aria-labelledby="contact-membership-title">
-        <aside className="contact-membership__intro">
-          <div className="hero-kicker">Aderare la PCS</div>
-          <h2 id="contact-membership-title">Vrei să intri în echipă?</h2>
-          <p>
-            Formularul alăturat este exclusiv pentru cereri de aderare. După trimitere, solicitarea este direcționată
-            către organizația relevantă pentru județul și localitatea selectate.
-          </p>
-          <ol>
-            <li>Completezi datele și motivația.</li>
-            <li>Organizația teritorială verifică solicitarea.</li>
-            <li>Primești pe email pașii următori.</li>
-          </ol>
-          <Link className="text-link" to="/documente/statut">Consultă statutul PCS →</Link>
-        </aside>
+      <section className="contact-section" id="conducere" aria-labelledby="contact-responsibilities-title">
+        <div className="contact-section__heading">
+          <div>
+            <div className="hero-kicker">Cine răspunde</div>
+          <h2 id="contact-responsibilities-title">Unde trimiți solicitarea</h2>
+          </div>
+          <p>Nu sunt publicate persoane de contact directe. Toate subiectele de mai jos folosesc aceeași adresă centrală; precizează subiectul mesajului.</p>
+        </div>
 
-        <JoinRequestForm
-          countiesLoading={countiesLoading}
-          countiesError={countiesError}
-          counties={counties}
-        />
+        <div className="pcs-feature">
+          <h3>Conducerea națională</h3>
+          <p>Copia statutului disponibilă pentru consultare descrie Congresul ca organ care alege conducerea. Consiliul Național coordonează activitatea
+            între congrese, iar Biroul Politic Național reunește președintele, patru vicepreședinți,
+            secretarul general și trezorierul național.</p>
+          {!organizationsLoading && !organizationsError && nationalLeaders.length === 0 && (
+            <p>Registrul public nu afișează deocamdată titularii mandatelor naționale.</p>
+          )}
+          {organizationsError && <p>Lista titularilor este indisponibilă momentan.</p>}
+          <div className="hero-actions">
+            <Link className="text-link" to="/documente/statut#cap5">Atribuțiile conducerii</Link>
+            <a className="text-link" href={`mailto:${generalEmail}?subject=Conducerea%20PCS`}>Solicită informații despre conducere</a>
+          </div>
+        </div>
+
+        {nationalLeaders.length > 0 ? (
+          <div className="contact-national-leaders" aria-label="Responsabili naționali în funcție">
+            {nationalLeaders.map((leader) => (
+              <div key={`${leader.positionTitle}-${leader.fullName}`}>
+                <span>{leader.positionTitle}</span>
+                <strong>{leader.fullName}</strong>
+              </div>
+            ))}
+          </div>
+        ) : null}
+        <div className="contact-responsibilities">
+          {responsibilities.map((responsibility) => (
+            <article key={responsibility.title}>
+              <span>{responsibility.area}</span>
+              <h3>{responsibility.title}</h3>
+              <p>{responsibility.description}</p>
+              <a className="text-link" href={`mailto:${generalEmail}?subject=${encodeURIComponent(responsibility.title)}`}>Scrie prin secretariat</a>
+            </article>
+          ))}
+        </div>
+
       </section>
+
+      <section className="contact-section" id="drepturi-gdpr" aria-labelledby="privacy-rights-title">
+        <div className="contact-section__heading">
+          <div>
+            <div className="hero-kicker">Protecția datelor</div>
+            <h2 id="privacy-rights-title">Exercită-ți drepturile GDPR</h2>
+          </div>
+          <p>
+            Folosește acest formular și dacă ai trimis o cerere de voluntariat sau mobilizare fără să ai cont în
+            platformă. Cererea este verificată înainte de accesul la orice dosar.
+          </p>
+        </div>
+        <PrivacyRightsForm />
+      </section>
+
     </div>
   )
 }

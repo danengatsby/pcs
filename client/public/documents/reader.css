@@ -1,0 +1,51 @@
+/* Common reading layout for standalone documents and the PCS viewer. */
+@media screen {
+  html { scroll-behavior: auto; }
+  body {
+    display: flow-root;
+    margin: 0 auto;
+    padding: clamp(14px, 4vw, 40px);
+    font-size: clamp(17px, 1rem + .25vw, 20px);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+  body, body * { box-sizing: border-box; }
+  header { position: static; }
+  .layout { min-height: 0; }
+  .layout > nav { display: none; }
+  .layout main { min-width: 0; margin: auto; padding: 18px 0; }
+  .reader-contents {
+    margin: 0 auto 1em;
+    max-width: 940px;
+    background: #eaf3f3;
+    border-radius: 10px;
+    font: 1rem/1.45 system-ui, sans-serif;
+    color: #0e3043;
+  }
+  .reader-contents summary { cursor: pointer; font-weight: bold; padding: 14px; }
+  .reader-contents a { display: block; padding: 10px 14px; color: #104c6a; }
+  .reader-note { color: #364858; font: 1rem/1.5 system-ui, sans-serif; }
+  body h2[id] { font-size: 1.2em; line-height: 1.35; text-align: left; }
+  blockquote { margin-inline: 0; padding-inline: .5em; }
+  img { max-width: 100%; height: auto; }
+  table { display: table; width: 100%; table-layout: auto; }
+  td, th { overflow-wrap: anywhere; white-space: normal; }
+  .chapter-header, .art-header, .header-inner { flex-wrap: wrap; }
+  .article p, .intro-box p { font-size: 1rem; text-align: left; }
+}
+@media screen and (max-width: 600px) {
+  body h1, .header-text h1 { font-size: 1.3rem; line-height: 1.25; }
+  .gdpr-badge { display: none; }
+  .chapter-header, .intro-box, .article, .article + .article { padding: 14px; }
+  .article .lit, .article .alin { margin-left: 0; padding-left: 0; }
+  body p { text-align: left; }
+  ol, ul { padding-inline-start: 1.5em; }
+  col { width: auto !important; }
+  table, tbody, tr, td, th { display: block; width: 100%; }
+  tr { margin-bottom: .75em; border-bottom: 1px solid #acbbc7; }
+  td, th { padding: 4px 8px; }
+}
+@media print { .reader-contents { display: none; } }
+.reader-note { padding: 1em; background: #eaf3f3; color: #173a45; border-left: 4px solid #166447; }
+.reader-note a { color: #114f62; text-decoration: underline; }

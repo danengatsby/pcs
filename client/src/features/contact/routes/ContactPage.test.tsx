@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ContactPage } from './ContactPage'
+import { ContactPage, MembershipPage } from './ContactPage'
 import { useCounties } from '../hooks/useCounties'
 import { usePublicOrganizations } from '../hooks/usePublicOrganizations'
 import type { JoinRequestForm } from '../components/JoinRequestForm'
@@ -30,6 +30,7 @@ vi.mock('../components/JoinRequestForm', () => ({
 describe('ContactPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.mocked(useCounties).mockReturnValue({ loading: false, error: null, counties: [] })
     vi.mocked(usePublicOrganizations).mockReturnValue({
       organizations: [],
       loading: false,
@@ -50,12 +51,18 @@ describe('ContactPage', () => {
       </MemoryRouter>
     )
 
-    expect(screen.getByText('Contact oficial PCS')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Suntem aici pentru dialog, nu doar pentru înscrieri.' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Contactează sediul central' })).toBeInTheDocument()
-    expect(screen.getByText('Blv. Poitiers nr.2, Iași, județul Iași')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Contact oficial PCS' })).toBeInTheDocument()
+    expect(document.querySelector('a[href^="tel:"]')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Scrie echipei naționale' })).toHaveAttribute(
+      'href', expect.stringMatching(/^mailto:.+/),
+    )
+    expect(screen.getByText('Bd. Poitiers nr. 2, Iași')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Deschide harta/ })).toHaveAttribute(
+      'href', 'https://www.google.com/maps/search/?api=1&query=Bd.%20Poitiers%20nr.%202%2C%20Ia%C8%99i',
+    )
+    expect(screen.getByRole('link', { name: 'Aderă la PCS' })).toHaveAttribute('href', '/aderare')
     expect(screen.getByRole('heading', { name: 'Responsabili pe tipuri de solicitări' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Vrei să intri în echipă?' })).toBeInTheDocument()
+    expect(screen.queryByTestId('join-request-form')).not.toBeInTheDocument()
   })
 
   it('renders validated territorial contacts and leaders from the public registry', () => {
@@ -100,7 +107,7 @@ describe('ContactPage', () => {
 
     render(
       <MemoryRouter>
-        <ContactPage />
+        <MembershipPage />
       </MemoryRouter>
     )
 
@@ -118,7 +125,7 @@ describe('ContactPage', () => {
 
     render(
       <MemoryRouter>
-        <ContactPage />
+        <MembershipPage />
       </MemoryRouter>
     )
 
@@ -135,7 +142,7 @@ describe('ContactPage', () => {
 
     render(
       <MemoryRouter>
-        <ContactPage />
+        <MembershipPage />
       </MemoryRouter>
     )
 
@@ -152,7 +159,7 @@ describe('ContactPage', () => {
 
     render(
       <MemoryRouter>
-        <ContactPage />
+        <MembershipPage />
       </MemoryRouter>
     )
 
@@ -168,7 +175,7 @@ describe('ContactPage', () => {
 
     render(
       <MemoryRouter>
-        <ContactPage />
+        <MembershipPage />
       </MemoryRouter>
     )
 
@@ -184,7 +191,7 @@ describe('ContactPage', () => {
 
     render(
       <MemoryRouter>
-        <ContactPage />
+        <MembershipPage />
       </MemoryRouter>
     )
 

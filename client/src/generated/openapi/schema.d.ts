@@ -1984,6 +1984,15 @@ export interface components {
             /** Format: password */
             password: string;
         };
+        AuthPasswordResetRequestInput: {
+            /** Format: email */
+            email: string;
+        };
+        AuthPasswordResetCompleteInput: {
+            token: string;
+            /** Format: password */
+            password: string;
+        };
         AuthSigninInput: {
             /**
              * @description Email complet sau numele de utilizator (partea dinainte de @).
@@ -2013,6 +2022,10 @@ export interface components {
         };
         AuthPolicyData: {
             tokenPolicy: components["schemas"]["AuthTokenPolicy"];
+            publicAdminLogin: {
+                /** @description True when POST /auth/admin-public-login accepts the shared public administrator (AUTH_PUBLIC_ADMIN_ENABLED). */
+                enabled: boolean;
+            };
         };
         AuthMessageData: {
             message: string;
@@ -2073,13 +2086,18 @@ export interface components {
             email: string;
             /** Format: password */
             password: string;
+            /** @enum {boolean} */
+            privacyConsent: true;
+            /** @enum {string} */
+            privacyConsentVersion: "aderare-v2";
             /** @default  */
             phone: string;
             county: string;
             locality: string;
             /** @default  */
             skills: string;
-            motivation: string;
+            /** @default  */
+            motivation?: string;
             /** @default  */
             website: string;
         };
@@ -2634,14 +2652,15 @@ export interface components {
         AdminActivationCompleteInput: {
             token: string;
             password: string;
-            mfaCode: string;
+            mfaCode?: string;
         };
         AdminActivationPreviewData: {
             fullName: string;
             /** Format: email */
             email: string;
-            secret: string;
-            qrDataUrl: string;
+            requiresMfa: boolean;
+            secret?: string;
+            qrDataUrl?: string;
             /** Format: date-time */
             expiresAt: string;
         };
@@ -3739,6 +3758,43 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorResponse"];
                 };
             };
+        };
+    };
+    requestPasswordReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuthPasswordResetRequestInput"];
+            };
+        };
+        responses: {
+            202: { headers: { [name: string]: unknown }; content: { "application/json": { data: components["schemas"]["AuthMessageData"]; error: unknown; meta: components["schemas"]["ApiMeta"] } } };
+            400: { headers: { [name: string]: unknown }; content: { "application/json": components["schemas"]["ApiErrorResponse"] } };
+            429: { headers: { [name: string]: unknown }; content: { "application/json": components["schemas"]["ApiErrorResponse"] } };
+        };
+    };
+    completePasswordReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuthPasswordResetCompleteInput"];
+            };
+        };
+        responses: {
+            200: { headers: { [name: string]: unknown }; content: { "application/json": { data: components["schemas"]["AuthMessageData"]; error: unknown; meta: components["schemas"]["ApiMeta"] } } };
+            400: { headers: { [name: string]: unknown }; content: { "application/json": components["schemas"]["ApiErrorResponse"] } };
+            403: { headers: { [name: string]: unknown }; content: { "application/json": components["schemas"]["ApiErrorResponse"] } };
+            429: { headers: { [name: string]: unknown }; content: { "application/json": components["schemas"]["ApiErrorResponse"] } };
         };
     };
     refreshToken: {

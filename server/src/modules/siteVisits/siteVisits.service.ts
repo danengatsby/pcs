@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Request, Response } from "express";
 import type { AuthenticatedUser } from "../../lib/authMiddleware.js";
-import type { Prisma } from "../../generated/prisma/client.js";
 import { recordAdminAudit } from "../../lib/adminAudit.js";
 import { env } from "../../lib/env.js";
 import { prisma } from "../../lib/prisma.js";
@@ -107,24 +106,6 @@ export async function revokeSiteVisit(token: string): Promise<void> {
   await prisma.websiteVisitSession.deleteMany({ where: { visitorTokenHash: hashVisitorToken(token) } });
 }
 
-export async function markSiteVisitSignup(
-  token: string | null,
-  userId: string | number | bigint,
-  tx: Prisma.TransactionClient
-): Promise<void> {
-  if (!token) {
-    return;
-  }
-  await tx.websiteVisitSession.updateMany({
-    where: {
-      visitorTokenHash: hashVisitorToken(token),
-      registeredAt: null,
-      firstVisitedAt: { gte: retentionCutoff() },
-    },
-    data: { registeredUserId: BigInt(userId), registeredAt: new Date() },
-  });
-}
-
 export async function purgeExpiredSiteVisits(now = new Date()): Promise<number> {
   const result = await prisma.websiteVisitSession.deleteMany({ where: { firstVisitedAt: { lt: retentionCutoff(now) } } });
   if (result.count > 0) {
@@ -143,7 +124,7 @@ export async function listAdminSiteVisits(actor: AuthenticatedUser) {
     orderBy: [{ lastVisitedAt: "desc" }, { id: "desc" }],
     take: 250,
     select: {
-      id: true, ipAddress: true, countryCode: true, pages: true, registeredAt: true,
+      id: true, ipAddress: true, countryCode: true, pages: true,
       firstVisitedAt: true, lastVisitedAt: true,
     },
   });
@@ -158,8 +139,6 @@ export async function listAdminSiteVisits(actor: AuthenticatedUser) {
     ipAddress: row.ipAddress,
     countryCode: row.countryCode?.trim() || null,
     pages: row.pages,
-    registered: row.registeredAt !== null,
-    registeredAt: row.registeredAt?.toISOString() ?? null,
     firstVisitedAt: row.firstVisitedAt.toISOString(),
     lastVisitedAt: row.lastVisitedAt.toISOString(),
   }));

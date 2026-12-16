@@ -41,6 +41,8 @@ async function createApplication(input: {
       fullName: `Dosar ${input.county}`,
       email: input.email,
       password,
+      privacyConsent: true,
+      privacyConsentVersion: "aderare-v2",
       phone: "0712345678",
       county: input.county,
       locality: input.locality,

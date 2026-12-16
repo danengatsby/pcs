@@ -19,7 +19,7 @@ export type SeoPage = {
 const documentPages: Record<string, SeoPage> = {
   statut: {
     title: "Statutul PCS",
-    description: "Statutul Partidului Conservator al Seniorilor, disponibil integral pentru consultare online.",
+    description: "Extras din statutul PCS pentru consultare, cu note despre organizare și procedura de aderare.",
   },
   "program-politic": {
     title: "Programul politic PCS 2026–2034",
@@ -27,11 +27,11 @@ const documentPages: Record<string, SeoPage> = {
   },
   "legea-14": {
     title: "Legea nr. 14/2003 privind partidele politice",
-    description: "Textul de referință pentru organizarea și funcționarea partidelor politice din România.",
+    description: "Arhivă adnotată și acces la textul Legii partidelor politice pe Portalul Legislativ.",
   },
   "legea-334": {
     title: "Legea nr. 334/2006 privind finanțarea partidelor politice",
-    description: "Cadrul legal pentru finanțarea partidelor politice și a campaniilor electorale.",
+    description: "Arhivă și acces la sursa oficială privind finanțarea partidelor și a campaniilor electorale.",
   },
   "regulament-gdpr": {
     title: "Regulament GDPR PCS",
@@ -51,14 +51,24 @@ const staticPages: Record<string, SeoPage> = {
     description: "Manifestul Partidului Conservator al Seniorilor: demnitate pentru seniori, răspundere pentru România.",
     inSitemap: true,
   },
+  "/blog": {
+    title: "Blog",
+    description: "Articole și comentarii publicate de utilizatorii aplicației PCS.",
+    inSitemap: true,
+  },
   "/news": {
     title: "Știri și poziții PCS",
     description: "Pozițiile PCS, activitatea organizațiilor teritoriale, comunicate oficiale și informații din presă.",
     inSitemap: true,
   },
   "/contact": {
-    title: "Contact și aderare la PCS",
-    description: "Sediul central PCS, organizațiile județene și formularul de aderare la Partidul Conservator al Seniorilor.",
+    title: "Contact PCS",
+    description: "Contact prin e-mail, audiențe, conducere, sediul central și organizațiile teritoriale PCS.",
+    inSitemap: true,
+  },
+  "/aderare": {
+    title: "Aderare la PCS",
+    description: "Consultă statutul și completează cererea de aderare la Partidul Conservator al Seniorilor.",
     inSitemap: true,
   },
   "/mobilizare": {
@@ -113,6 +123,15 @@ export function resolveSeoPage(requestPath: string): ResolvedSeoPage {
     if (documentPage) {
       return { ...documentPage, inSitemap: true, status: 200, canonicalPath: pathname };
     }
+  }
+
+  if (/^\/blog\/[1-9]\d{0,18}$/.test(pathname)) {
+    return {
+      title: "Articol de blog",
+      description: "Articol și discuții din comunitatea PCS.",
+      status: 200,
+      canonicalPath: pathname,
+    };
   }
 
   if (/^\/news\/[^/]+$/.test(pathname)) {

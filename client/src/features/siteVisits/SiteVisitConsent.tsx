@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation, useMatch } from 'react-router-dom'
 import {
   collectSitePageVisit,
@@ -10,7 +10,7 @@ import {
 } from '@lib/siteVisitAnalytics'
 import './siteVisitConsent.css'
 
-export function SiteVisitConsent() {
+export function SiteVisitConsent({ children }: { children: ReactNode }) {
   const location = useLocation()
   const isAdmin = useMatch('/admin/*')
   const [consent, setConsent] = useState<SiteAnalyticsConsent>(readSiteAnalyticsConsent)
@@ -27,7 +27,7 @@ export function SiteVisitConsent() {
   async function choose(next: 'accepted' | 'refused') {
     setError('')
     let revocationFailed = false
-    if (next === 'refused') {
+    if (next === 'refused' && (consent === 'accepted' || error)) {
       try { await revokeSiteVisitConsent() }
       catch {
         revocationFailed = true
@@ -39,31 +39,42 @@ export function SiteVisitConsent() {
     setSettingsOpen(revocationFailed)
   }
 
-  return <>
-    {!showSettings ? <button className="site-visit-consent__settings" type="button" onClick={() => setSettingsOpen(true)}>Preferințe statistici</button> : null}
-    {showSettings && canTrackCurrentPage ? <aside className="site-visit-consent" aria-labelledby="site-visit-consent-title">
+  const settings = !showSettings ? (
+    <button className="site-visit-consent__settings" type="button" onClick={() => setSettingsOpen(true)}>
+      Preferințe statistici
+    </button>
+  ) : (
+    <aside className="site-visit-consent" aria-labelledby="site-visit-consent-title">
       <div className="site-visit-consent__copy">
-        <h2 id="site-visit-consent-title">Statistici de vizitare</h2>
-        <p>Cu acordul tău, păstrăm în registrul activ IP-ul, paginile publice accesate și țara aproximativă timp de 15 zile. Dacă trimiți formularul de înscriere în aceeași sesiune de navigare, asociem vizita cu înscrierea. Nu folosim un serviciu extern de geolocalizare. Copiile de siguranță urmează politica lor separată. Poți retrage acordul de aici.</p>
-        <Link to="/documente/regulament-gdpr">Detalii despre protecția datelor</Link>
+        <h2 id="site-visit-consent-title">Statistici opționale</h2>
+        <p>
+          Numărăm totalul zilnic și dacă refuzi. Cu acordul tău, păstrăm IP-ul, paginile vizitate și țara aproximativă
+          cel mult 15 zile. Nu asociem statisticile cu un cont sau cu cererea de aderare.
+        </p>
+        <details>
+          <summary>Detalii și retragerea acordului</summary>
+          <p>
+            Termenul se aplică registrului activ. Copiile de siguranță au o politică separată.
+            Nu folosim un serviciu extern de geolocalizare. Poți retrage acordul din „Preferințe statistici”
+            la finalul paginii. Refuzul nu afectează navigarea sau trimiterea cererii de aderare.
+          </p>
+          <Link to="/documente/regulament-gdpr">Protecția datelor</Link>
+        </details>
         {error ? <p role="alert">{error}</p> : null}
       </div>
       <div className="site-visit-consent__actions">
-        <button type="button" className="btn primary" onClick={() => void choose('accepted')}>Accept statistici</button>
-        <button type="button" className="btn" onClick={() => void choose('refused')}>Refuz</button>
+        <button type="button" onClick={() => void choose('accepted')}>Accept statistici</button>
+        <button type="button" onClick={() => void choose('refused')}>
+          {consent === 'accepted' ? 'Retrag acordul' : 'Refuz'}
+        </button>
       </div>
-    </aside> : null}
-    {showSettings && !canTrackCurrentPage ? <aside className="site-visit-consent" aria-labelledby="site-visit-consent-title">
-      <div className="site-visit-consent__copy">
-        <h2 id="site-visit-consent-title">Preferințe statistici</h2>
-        <p>Statisticile înregistrează IP-ul și paginile publice timp de 15 zile, numai după acord explicit. Refuzul sau retragerea opresc colectarea și șterg sesiunea curentă.</p>
-        <Link to="/documente/regulament-gdpr">Detalii despre protecția datelor</Link>
-        {error ? <p role="alert">{error}</p> : null}
-      </div>
-      <div className="site-visit-consent__actions">
-        <button type="button" className="btn primary" onClick={() => void choose('accepted')}>Accept statistici</button>
-        <button type="button" className="btn" onClick={() => void choose('refused')}>Refuz și șterge sesiunea</button>
-      </div>
-    </aside> : null}
-  </>
+    </aside>
+  )
+
+  return (
+    <>
+      {children}
+      {settings}
+    </>
+  )
 }

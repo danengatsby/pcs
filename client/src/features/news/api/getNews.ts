@@ -1,12 +1,11 @@
-import { apiGet } from '../../../lib/http'
+import { apiGetEnvelope } from '../../../lib/http'
 import type { NewsItem } from '../types'
 
-export async function getNews(): Promise<NewsItem[]> {
-  const res = await apiGet<NewsItem[]>('/api/news')
+export async function getNews(cursor: string | null) {
+  const params = new URLSearchParams({ limit: '12' })
+  if (cursor) params.set('cursor', cursor)
+  const res = await apiGetEnvelope<NewsItem[], { nextCursor: string | null }>(`/api/news?${params}`)
+  if (!res.ok) throw new Error(res.error.message)
 
-  if (!res.ok) {
-    throw new Error(res.error.message)
-  }
-
-  return res.data
+  return { items: res.data, nextCursor: res.meta?.nextCursor ?? null }
 }

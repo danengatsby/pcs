@@ -268,6 +268,19 @@ test("territorial registry should persist hierarchy, territories, mandates and o
 
     await query(`
       UPDATE organization_leadership_mandates
+      SET started_at = CASE WHEN full_name = 'Consilier Filială Test' THEN CURRENT_DATE + 1 ELSE CURRENT_DATE - 2 END,
+          ended_at = CASE WHEN full_name = 'Consilier Filială Test' THEN NULL ELSE CURRENT_DATE - 1 END
+      WHERE organization_id = $1
+    `, [countyId]);
+    const outsideTerm = await request(app).get(`/api/organizations?search=${suffix}&limit=20`).expect(200);
+    assert.deepEqual(outsideTerm.body.data.find((row: { id: string }) => row.id === countyId)?.leaders, []);
+    await query(`
+      UPDATE organization_leadership_mandates SET started_at = CURRENT_DATE, ended_at = NULL
+      WHERE organization_id = $1
+    `, [countyId]);
+
+    await query(`
+      UPDATE organization_leadership_mandates
       SET public_approved_at = NULL, public_approved_by = NULL
       WHERE organization_id = $1 AND full_name = 'Consilier Filială Test'
     `, [countyId]);

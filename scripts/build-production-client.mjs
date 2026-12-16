@@ -22,7 +22,9 @@ async function copyMissingAssets(sourceDirectory, destinationDirectory) {
   try {
     entries = await readdir(sourceDirectory, { withFileTypes: true });
   } catch (error) {
-    if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") return copied;
+    if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") {
+      return copied;
+    }
     throw error;
   }
 
@@ -37,7 +39,9 @@ async function copyMissingAssets(sourceDirectory, destinationDirectory) {
         await copyFile(sourcePath, destinationPath, constants.COPYFILE_EXCL);
         copied += 1;
       } catch (error) {
-        if (!(error && typeof error === "object" && "code" in error && error.code === "EEXIST")) throw error;
+        if (!(error && typeof error === "object" && "code" in error && error.code === "EEXIST")) {
+          throw error;
+        }
       }
     }
   }
@@ -49,15 +53,24 @@ async function preserveAssetsForOpenTabs(outputDirectory) {
   if (
     path.basename(releasesDirectory) !== "client"
     || path.basename(path.dirname(releasesDirectory)) !== ".releases"
-  ) return;
+  ) {
+    return;
+  }
 
   const releaseNames = await readdir(releasesDirectory);
+  // The first copy wins. Prefer corrected assets from recent releases over archived copies.
+  const releaseStamp = (name) => name.match(/^\d{8}T\d{6}Z/)?.[0] ?? "";
+  releaseNames.sort((a, b) => releaseStamp(b).localeCompare(releaseStamp(a)));
   let copied = 0;
   for (const releaseName of releaseNames) {
-    if (releaseName === path.basename(outputDirectory) || releaseName === "current") continue;
+    if (releaseName === path.basename(outputDirectory) || releaseName === "current") {
+      continue;
+    }
     const releasePath = path.join(releasesDirectory, releaseName);
     try {
-      if (!(await stat(releasePath)).isDirectory()) continue;
+      if (!(await stat(releasePath)).isDirectory()) {
+        continue;
+      }
     } catch {
       continue;
     }
@@ -97,5 +110,7 @@ if (exitCode !== 0) {
   process.exitCode = exitCode;
 } else {
   const outputDirectory = readOutputDirectory(buildArgs);
-  if (outputDirectory) await preserveAssetsForOpenTabs(outputDirectory);
+  if (outputDirectory) {
+    await preserveAssetsForOpenTabs(outputDirectory);
+  }
 }

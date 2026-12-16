@@ -1,8 +1,53 @@
-.site-visit-consent { position: fixed; z-index: 1000; inset: auto 20px 20px; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; padding: 20px; border: 1px solid var(--color-border, #d8dce4); border-radius: 14px; background: var(--color-surface, #fff); box-shadow: 0 16px 48px rgb(20 30 55 / 18%); }
-.site-visit-consent__copy { max-width: 760px; }
-.site-visit-consent h2 { margin: 0 0 8px; font-size: 1.1rem; }
-.site-visit-consent p { margin: 0 0 8px; line-height: 1.5; }
-.site-visit-consent a { color: var(--color-primary, #174a83); }
-.site-visit-consent__actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.site-visit-consent__settings { position: fixed; z-index: 999; right: 12px; bottom: 12px; padding: 8px 12px; border: 1px solid var(--color-border, #d8dce4); border-radius: 999px; background: var(--color-surface, #fff); color: var(--color-text, #1d2735); box-shadow: 0 4px 16px rgb(20 30 55 / 12%); }
-@media (max-width: 700px) { .site-visit-consent { inset: auto 8px 8px; flex-direction: column; align-items: stretch; gap: 16px; max-height: 80vh; overflow-y: auto; } .site-visit-consent__actions { justify-content: flex-end; } }
+.site-visit-consent {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: min(1120px, 100%);
+  margin: 0 auto;
+  padding: 14px 18px;
+  color: #142e46;
+  background: #f5f9fc;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.site-visit-consent h2,
+.site-visit-consent p {
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.site-visit-consent h2 { font-size: 18px; }
+.site-visit-consent a,
+.site-visit-consent summary {
+  color: #114f79;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.site-visit-consent summary { padding: 4px 0; }
+.site-visit-consent__actions { display: flex; flex-wrap: wrap; gap: 8px; flex-shrink: 0; }
+.site-visit-consent__actions button,
+.site-visit-consent__settings {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 9px;
+  border: 1px solid #244c70;
+  color: #fff;
+  background: #173d60;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+.site-visit-consent__actions button:hover { background: #0c2b46; }
+.site-visit-consent__settings { align-self: center; margin: 8px auto 16px; font-size: 16px; }
+@media (max-width: 760px) {
+  .site-visit-consent { flex-direction: column; align-items: stretch; gap: 6px; padding: 10px 16px; }
+  .site-visit-consent__actions button { flex: 1 1 auto; padding: 8px; }
+}

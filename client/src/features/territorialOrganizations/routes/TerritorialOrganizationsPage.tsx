@@ -14,6 +14,7 @@ import type {
   OrganizationDetail,
   OrganizationLevel,
   OrganizationListRow,
+  OrganizationMandateInput,
   OrganizationObjective,
   OrganizationRegistry,
   OrganizationStatus,
@@ -219,7 +220,7 @@ function OrganizationEditor({
               options={countyOptions}
               required
             />
-            {level === 'local' ? (
+            {level === 'local' || level === 'municipal' ? (
               <Input label="Localitate / sector" value={territory.locality} onChange={(event) => updateTerritory(index, { locality: event.target.value })} required />
             ) : null}
             {territories.length > 1 ? (
@@ -230,6 +231,7 @@ function OrganizationEditor({
           </div>
         )) : null}
       </div> : null}
+      {status === 'active' && <label className="panel__body"><input type="checkbox" required /> Confirm că denumirea, sediul și contactele pot fi afișate public.</label>}
       {error ? <div className="alert error">{error}</div> : null}
       <footer className="panel__footer territorial-org__form-actions">
         <Button type="submit" variant="primary" loading={saving}>{initial ? 'Salvează modificările' : 'Creează organizația'}</Button>
@@ -239,13 +241,11 @@ function OrganizationEditor({
   )
 }
 
-function MandateForm({ saving, onSave }: { saving: boolean; onSave: (input: {
-  fullName: string
-  positionTitle: string
-  startedAt: string
-  endedAt?: string | null
-  status: MandateStatus
-}) => Promise<void> }) {
+function MandateForm({ saving, onSave }: { saving: boolean; onSave: (input: OrganizationMandateInput) => Promise<void> }) {
+  const [decisionNumber, setDecisionNumber] = useState('')
+  const [decisionDate, setDecisionDate] = useState('')
+  const [issuingBody, setIssuingBody] = useState('')
+  const [minutesPath, setMinutesPath] = useState('')
   const [fullName, setFullName] = useState('')
   const [positionTitle, setPositionTitle] = useState('')
   const [startedAt, setStartedAt] = useState(today)
@@ -255,7 +255,12 @@ function MandateForm({ saving, onSave }: { saving: boolean; onSave: (input: {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     try {
-      await onSave({ fullName, positionTitle, startedAt, endedAt: endedAt || null, status })
+      await onSave({ fullName, positionTitle, startedAt, endedAt: endedAt || null, status,
+        decision: { decisionNumber, decisionDate, issuingBody, minutesPath } })
+      setDecisionNumber('')
+      setDecisionDate('')
+      setIssuingBody('')
+      setMinutesPath('')
       setFullName('')
       setPositionTitle('')
       setEndedAt('')
@@ -271,6 +276,11 @@ function MandateForm({ saving, onSave }: { saving: boolean; onSave: (input: {
       <Input label="Început mandat" type="date" value={startedAt} onChange={(event) => setStartedAt(event.target.value)} required />
       <Input label="Sfârșit mandat" type="date" value={endedAt} onChange={(event) => setEndedAt(event.target.value)} />
       <Select label="Stare" value={status} onChange={(event) => setStatus(event.target.value as MandateStatus)} options={Object.entries(mandateStatusLabels).map(([value, label]) => ({ value, label }))} />
+      <Input label="Număr decizie" required maxLength={80} value={decisionNumber} onChange={event => setDecisionNumber(event.target.value)} />
+      <Input label="Data deciziei" type="date" required value={decisionDate} onChange={event => setDecisionDate(event.target.value)} />
+      <Input label="Organ emitent" required minLength={3} maxLength={180} value={issuingBody} onChange={event => setIssuingBody(event.target.value)} />
+      <Input label="Referință internă la procesul-verbal" required maxLength={320} value={minutesPath} onChange={event => setMinutesPath(event.target.value)} />
+      {status === 'active' && <label><input type="checkbox" required /> Confirm dreptul de a publica numele și funcția pe pagina organizației active.</label>}
       <Button type="submit" variant="primary" loading={saving}>Adaugă mandat</Button>
     </form>
   )
@@ -526,10 +536,10 @@ export function TerritorialOrganizationsPage() {
   const effectiveSelectedId = selectedId ?? registry?.rows[0]?.id ?? null
   const { organization, loading: detailLoading, error: detailError } = useOrganizationDetail(effectiveSelectedId)
   const mutations = useOrganizationMutations()
-  const canCreate = user?.role === 'PRESEDINTE'
-  const canEdit = user?.role === 'VICEPRESEDINTE' || user?.role === 'PRESEDINTE'
-  const canManageMandates = user?.role === 'PRESEDINTE'
-  const canManageObjectives = user?.role === 'SECRETAR' || user?.role === 'VICEPRESEDINTE' || user?.role === 'PRESEDINTE'
+  const canCreate = registry?.access?.capabilities.includes('organization.create') ?? (user?.role === 'PRESEDINTE')
+  const canEdit = registry?.access?.capabilities.includes('organization.update') ?? (user?.role === 'VICEPRESEDINTE' || user?.role === 'PRESEDINTE')
+  const canManageMandates = registry?.access?.capabilities.includes('organization.mandate') ?? (user?.role === 'PRESEDINTE')
+  const canManageObjectives = registry?.access?.capabilities.includes('organization.objective') ?? (user?.role === 'SECRETAR' || user?.role === 'VICEPRESEDINTE' || user?.role === 'PRESEDINTE')
   const filteredRows = useMemo(() => {
     const needle = search.trim().toLocaleLowerCase('ro-RO')
     if (!registry || !needle) return registry?.rows ?? []

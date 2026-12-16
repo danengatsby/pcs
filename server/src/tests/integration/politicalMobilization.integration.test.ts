@@ -42,6 +42,8 @@ test("political mobilization connects operations, member reporting and consent-c
       fullName: "Membru Mobilizare",
       email: memberEmail,
       password,
+      privacyConsent: true,
+      privacyConsentVersion: "aderare-v2",
       phone: "0712345678",
       county: "Cluj",
       locality: "Cluj-Napoca",

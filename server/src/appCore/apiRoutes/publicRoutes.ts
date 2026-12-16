@@ -7,6 +7,7 @@ import {
   createVolunteerHandler,
   listVolunteerCountiesHandler,
 } from "../../modules/volunteers/handlers/public/index.js";
+import { newsRefreshLimiter, refreshPublicNews } from "../../modules/news/handlers/public/refreshPublicNews.js";
 import { volunteersRateLimiter } from "../../modules/volunteers/rateLimiters.js";
 import {
   createMobilizationResponseController,
@@ -26,6 +27,7 @@ import { siteVisitRateLimiter } from "../../modules/siteVisits/siteVisits.rateLi
 
 export const publicRoutes: ApiRouteDefinition[] = [
   { method: "GET", url: "/api/news", handlers: [listPublicNews] },
+  { method: "POST", url: "/api/news/refresh", handlers: [newsRefreshLimiter, refreshPublicNews] },
   { method: "GET", url: "/api/news/:id", handlers: [getPublicNewsById] },
   { method: "GET", url: "/api/stats", handlers: [listStatsHandler] },
   { method: "GET", url: "/api/volunteers/counties", handlers: [listVolunteerCountiesHandler] },

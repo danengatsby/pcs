@@ -58,6 +58,8 @@ export const volunteerSchema = z.object({
   fullName: z.string().trim().min(2).max(160),
   email: z.string().trim().email().max(180),
   password: z.string().min(minPasswordLength, strongPasswordMessage).max(128).regex(strongPasswordPattern, strongPasswordMessage),
+  privacyConsent: z.literal(true),
+  privacyConsentVersion: z.literal("aderare-v2"),
   phone: z.string().trim().max(40).optional().default(""),
   county: z.string().trim().min(2).max(120).transform((value, ctx) => {
     const resolved = resolveCountyName(value);
@@ -72,7 +74,7 @@ export const volunteerSchema = z.object({
   }),
   locality: z.string().trim().min(2).max(120),
   skills: z.string().trim().max(220).optional().default(""),
-  motivation: z.string().trim().min(10).max(1500),
+  motivation: z.string().trim().max(1500).optional().default(""),
   website: z.string().trim().max(2048).optional().default(""),
 }).strict();
 

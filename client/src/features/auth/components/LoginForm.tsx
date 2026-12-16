@@ -1,5 +1,5 @@
 import { startTransition, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Button, Input } from '@components'
 import { useAuth } from '../context'
 import { useSignin } from '../hooks/useSignin'
@@ -17,6 +17,9 @@ export function LoginForm({ onAuthenticatingChange, showAdminEntry = false }: Lo
   const { state, submit, reset } = useSignin()
   const { signout } = useAuth()
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const returnTo = params.get('returnTo') ?? ''
+  const profileDestination = /^\/blog(?:\/[1-9]\d{0,18})?$/.test(returnTo) ? returnTo : '/profil'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [mfaCode, setMfaCode] = useState('')
@@ -69,7 +72,7 @@ export function LoginForm({ onAuthenticatingChange, showAdminEntry = false }: Lo
     setMfaCode('')
     const destination = nextIntent === 'admin'
       ? '/admin'
-      : '/profil'
+      : profileDestination
 
     startTransition(() => {
       navigate(destination)

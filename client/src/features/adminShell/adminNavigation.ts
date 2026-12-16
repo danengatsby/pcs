@@ -5,7 +5,7 @@ export const adminNavigationGroups = [
   { key: 'operations', label: 'Organizare', description: 'Structuri teritoriale și activități în teren.' },
   { key: 'editorial', label: 'Conținut', description: 'Știri și materiale publicate pe site.' },
   { key: 'governance', label: 'Guvernanță', description: 'Proceduri statutare, congrese și sesizări.' },
-  { key: 'insights', label: 'Audiență', description: 'Vizite publice înregistrate cu acord.' },
+  { key: 'insights', label: 'Audiență', description: 'Accesări publice și sesiuni cu acord.' },
 ] as const
 
 export const adminNavigation = [
@@ -21,7 +21,7 @@ export const adminNavigation = [
   { key: 'congresses', group: 'governance', path: 'congresses', label: 'Congres', description: 'Calendar, delegați, cvorum și validare.', capability: 'congress.read', tasks: 'Congrese în pregătire, deschise sau închise care așteaptă validarea.' },
   { key: 'arbitration', group: 'governance', path: 'arbitration', label: 'Arbitraj', description: 'Sesizări confidențiale și termene de răspuns.', capability: 'arbitration.read', tasks: 'Dosare depuse, în procedură sau contestate, fără o soluție finală.' },
   { key: 'privacyRequests', group: 'governance', path: 'privacy-requests', label: 'Solicitări GDPR', description: 'Identitate, termene, decizii și exporturi pentru drepturile persoanelor.', capability: 'privacy.requests', tasks: null },
-  { key: 'siteVisits', group: 'insights', path: 'site-visits', label: 'Vizite site', description: 'IP, pagini publice și înscrieri după acordul pentru statistici.', capability: 'site.visits.read', tasks: null },
+  { key: 'siteVisits', group: 'insights', path: 'site-visits', label: 'Vizite site', description: 'Total accesări și detalii despre sesiunile cu acord.', capability: 'site.visits.read', tasks: null },
 ] as const
 
 export type AdminAccess = {

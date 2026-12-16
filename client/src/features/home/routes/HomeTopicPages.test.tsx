@@ -1,3 +1,4 @@
+import { createWrapper } from '@test/testUtils'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,7 +11,7 @@ vi.mock('@features/news/hooks/useNews', () => ({
 }))
 
 function renderPage(page: React.ReactNode) {
-  return render(<MemoryRouter>{page}</MemoryRouter>)
+  return render(<MemoryRouter>{page}</MemoryRouter>, { wrapper: createWrapper() })
 }
 
 describe('Home topic pages', () => {

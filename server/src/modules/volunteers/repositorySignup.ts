@@ -81,6 +81,8 @@ export async function insertVolunteer(input: {
   locality: string;
   skills: string;
   motivation: string;
+  privacyConsent: boolean;
+  privacyConsentVersion: string;
   runner: QueryRunner;
 }): Promise<number> {
   const created = await input.runner.volunteer.create({
@@ -93,6 +95,9 @@ export async function insertVolunteer(input: {
       locality: input.locality,
       skills: input.skills,
       motivation: input.motivation,
+      privacyConsent: input.privacyConsent,
+      privacyConsentVersion: input.privacyConsentVersion,
+      privacyConsentAt: input.privacyConsent ? new Date() : null,
       workflowStatus: "nou",
       internalNotes: "",
     },

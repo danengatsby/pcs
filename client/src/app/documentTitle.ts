@@ -24,6 +24,9 @@ export function resolveDocumentTitle(pathname: string, titles: Record<string, st
   if (normalized === '/admin' || normalized.startsWith('/admin/')) {
     return 'Administrare | PCS'
   }
+  if (normalized.startsWith('/blog/')) {
+    return 'Articol de blog | PCS'
+  }
   if (normalized.startsWith('/news/')) {
     return 'Știre PCS | PCS'
   }
