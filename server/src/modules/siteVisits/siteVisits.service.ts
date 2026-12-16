@@ -8,7 +8,8 @@ import { readClientIp } from "../auth/requestContext.js";
 
 export const siteVisitRetentionDays = 15;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const visitorCookieName = "pcs_analytics_visit";
+const visitorCookieName = "pcs_analytics_visit_v2";
+const legacyVisitorCookieName = "pcs_analytics_visit";
 const retentionMs = siteVisitRetentionDays * DAY_MS;
 
 function parseCookies(raw: string | undefined): Record<string, string> {
@@ -30,21 +31,36 @@ function parseCookies(raw: string | undefined): Record<string, string> {
 }
 
 export function readSiteVisitCookie(req: Request): string | null {
-  const token = parseCookies(req.header("cookie"))[visitorCookieName];
+  const cookies = parseCookies(req.header("cookie"));
+  const token = cookies[visitorCookieName] ?? cookies[legacyVisitorCookieName];
   return token && /^[A-Za-z0-9_-]{40,60}$/.test(token) ? token : null;
 }
 
 export function setSiteVisitCookie(res: Response, token: string): void {
+  const secure = env.nodeEnv === "production" || env.forceHttpsUpgrade;
+  // Remove the previous broad /api cookie so it cannot accompany membership requests.
+  res.clearCookie(legacyVisitorCookieName, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure,
+    path: "/api",
+  });
   res.cookie(visitorCookieName, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: env.nodeEnv === "production" || env.forceHttpsUpgrade,
-    path: "/api",
+    secure,
+    path: "/api/site-visits",
   });
 }
 
 export function clearSiteVisitCookie(res: Response): void {
   res.clearCookie(visitorCookieName, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: env.nodeEnv === "production" || env.forceHttpsUpgrade,
+    path: "/api/site-visits",
+  });
+  res.clearCookie(legacyVisitorCookieName, {
     httpOnly: true,
     sameSite: "lax",
     secure: env.nodeEnv === "production" || env.forceHttpsUpgrade,

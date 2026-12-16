@@ -42,7 +42,7 @@ export const documents: DocumentItem[] = [
     slug: 'regulament-gdpr',
     menuLabel: 'Regulament GDPR',
     pageTitle: 'Regulament GDPR',
-    description: 'Regulamentul intern privind protecția datelor cu caracter personal.',
+    description: 'Versiune pentru consultare. Data și numărul deciziei de aprobare nu sunt confirmate în copia disponibilă.',
     assetPath: '/documents/Regulament_GDPR.html',
   },
 ]

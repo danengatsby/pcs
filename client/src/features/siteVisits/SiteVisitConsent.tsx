@@ -49,10 +49,15 @@ export function SiteVisitConsent({ children }: { children: ReactNode }) {
         <h2 id="site-visit-consent-title">Statistici opționale</h2>
         <p>
           Numărăm totalul zilnic și dacă refuzi. Cu acordul tău, păstrăm IP-ul, paginile vizitate și țara aproximativă
-          cel mult 15 zile. Nu asociem statisticile cu un cont sau cu cererea de aderare.
+          cel mult 15 zile. Cookie-ul statistic este trimis numai rutelor de statistici, nu și formularului de aderare.
         </p>
         <details>
           <summary>Detalii și retragerea acordului</summary>
+          <p>
+            Formularul de aderare nu primește identificatorul sesiunii statistice, iar aplicația nu creează o legătură
+            directă între vizită și cerere. Registrul statistic păstrează IP-ul și paginile numai în scopul măsurării
+            traficului, pentru perioada indicată.
+          </p>
           <p>
             Termenul se aplică registrului activ. Copiile de siguranță au o politică separată.
             Nu folosim un serviciu extern de geolocalizare. Poți retrage acordul din „Preferințe statistici”

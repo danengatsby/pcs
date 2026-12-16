@@ -29,9 +29,9 @@ export const collectSiteVisitController: RequestHandler = async (req, res, next)
     const existing = readSiteVisitCookie(req);
     const token = existing ?? randomBytes(32).toString("base64url");
     await collectSiteVisit({ token, pagePath: parsed.data.pagePath, req });
-    if (!existing) {
-      setSiteVisitCookie(res, token);
-    }
+    // Reissue on every accepted request to migrate legacy /api cookies to the
+    // statistics-only path and clear the old cookie from the browser.
+    setSiteVisitCookie(res, token);
     res.setHeader("Cache-Control", "private, no-store");
     sendSuccess(res, { accepted: true });
   } catch (error) { next(error); }

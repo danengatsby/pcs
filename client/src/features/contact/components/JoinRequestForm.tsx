@@ -172,7 +172,10 @@ export function JoinRequestForm({
           <div className="join-form__step" aria-labelledby="join-step-one-title">
             <div className="join-form__step-heading">
               <h3 id="join-step-one-title" ref={stepHeadingRef} tabIndex={-1}>Cum te putem contacta?</h3>
-              <p>Începem cu datele necesare pentru direcționarea cererii către organizația potrivită.</p>
+              <p>
+                Începem cu datele necesare pentru cerere. Registrul public nu afișează filiale active, iar formularul
+                nu atribuie automat un responsabil sau o organizație teritorială.
+              </p>
             </div>
 
             <Input
