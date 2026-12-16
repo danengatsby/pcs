@@ -55,6 +55,9 @@ export function HomePage() {
               </Link>
               <Link className="btn" to="/documente/program-politic">Citește programul</Link>
               <Link className="btn" to="/contact">Contact și audiențe</Link>
+              <button className="btn" type="button" onClick={() => setVideoOpen(true)}>
+                Video prezentare PCS
+              </button>
             </div>
           </div>
 
@@ -118,7 +121,6 @@ export function HomePage() {
         <Link to="/contact#filiale">Contact în județul tău</Link>
         <Link to="/mobilizare">Activități și voluntariat</Link>
         <Link to="/documente/program-politic#cap10">Angajamente și raportare</Link>
-        <button type="button" onClick={() => setVideoOpen(true)}>Video prezentare PCS</button>
       </nav>
 
       <dialog
