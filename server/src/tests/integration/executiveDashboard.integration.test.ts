@@ -238,7 +238,7 @@ test("executive dashboard should aggregate recruitment data and let leadership u
       dashboard.workflow.map((item) => item.status),
       ["nou", "validat", "contactat", "activ"]
     );
-    assert.equal(Object.keys(dashboard.definitions).length, 7);
+    assert.equal(Object.keys(dashboard.definitions).length, 8);
     assert.equal(dashboard.countiesWithoutResponsible.length, dashboard.summary.countiesWithoutResponsible);
 
     await request(app)
