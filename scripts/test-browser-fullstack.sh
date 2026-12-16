@@ -7,6 +7,7 @@ cd "$(dirname "$0")/.."
 
 export NODE_ENV=test
 export DATABASE_URL="$TEST_DATABASE_URL"
+export AUTH_TOKEN_SECRET="${AUTH_TOKEN_SECRET:-pcs-fullstack-test-token-secret-000000000000}"
 export AUTH_REFRESH_ENABLED=1
 export AUTH_RATE_LIMIT_MAX=1000
 export VOLUNTEER_RATE_LIMIT_MAX=1000
