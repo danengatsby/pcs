@@ -33,9 +33,10 @@ export function NewsDetailPage() {
         {!loading && !error && item ? (
           <article className="card mt-18">
             <div className="news-detail__identity">
-              <span>{editorialSection?.key === 'press' ? 'Conținut din sursă externă' : 'Conținut publicat de PCS'}</span>
+              <span>{editorialSection?.label ?? 'Material editorial'}</span>
               {item.category ? <strong>{item.category}</strong> : null}
             </div>
+            {editorialSection?.key !== 'press' ? <p className="news-card__author">Autor instituțional: PCS</p> : null}
             {item.summary ? <p className="muted">{item.summary}</p> : null}
 
             {item.content ? (

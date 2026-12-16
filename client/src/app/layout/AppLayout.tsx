@@ -2,7 +2,7 @@ import { Link, Outlet, ScrollRestoration, useMatch, type Location } from 'react-
 import { useAuth } from '@features/auth/context'
 import { headquarters } from '@features/contact/headquarters'
 import { SiteHeader } from './SiteHeader'
-import { SiteVisitConsent } from '@features/siteVisits/SiteVisitConsent'
+import { openSiteVisitPreferencesEvent, SiteVisitConsent } from '@features/siteVisits/SiteVisitConsent'
 
 // Browser entries opened directly share the router's initial "default" key.
 function scrollKey({ key, pathname }: Location) {
@@ -48,6 +48,13 @@ export function AppLayout() {
                 <Link to="/documente/regulament-gdpr">Protecția datelor (GDPR)</Link>
                 <Link to="/initiative/transparenta">Transparență</Link>
                 <Link to="/aderare">Aderă la PCS</Link>
+                <button
+                  className="footer-preferences-link"
+                  type="button"
+                  onClick={() => window.dispatchEvent(new Event(openSiteVisitPreferencesEvent))}
+                >
+                  Preferințe statistici
+                </button>
               </div>
             </nav>
           </div>

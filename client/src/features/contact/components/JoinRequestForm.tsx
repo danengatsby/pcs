@@ -20,6 +20,9 @@ type JoinRequestFormProps = {
   countiesLoading: boolean
   countiesError: string | null
   counties: CountyName[]
+  organizationsLoading: boolean
+  organizationsError: string | null
+  hasPublicTerritorialOrganizations: boolean
 }
 
 type JoinFormStep = 1 | 2
@@ -43,6 +46,9 @@ export function JoinRequestForm({
   countiesLoading,
   countiesError,
   counties,
+  organizationsLoading,
+  organizationsError,
+  hasPublicTerritorialOrganizations,
 }: JoinRequestFormProps) {
   const { submit, submitting, reset: resetSubmitJoin } = useSubmitJoin()
   const [join, setJoin] = useState<JoinFormState>(createInitialJoinFormState)
@@ -173,8 +179,13 @@ export function JoinRequestForm({
             <div className="join-form__step-heading">
               <h3 id="join-step-one-title" ref={stepHeadingRef} tabIndex={-1}>Cum te putem contacta?</h3>
               <p>
-                Începem cu datele necesare pentru cerere. Registrul public nu afișează filiale active, iar formularul
-                nu atribuie automat un responsabil sau o organizație teritorială.
+                Începem cu datele necesare pentru cerere. {organizationsLoading
+                  ? 'Verificăm registrul organizațional public.'
+                  : organizationsError
+                    ? 'Registrul organizațional nu a putut fi verificat. Formularul nu atribuie automat un responsabil sau o organizație teritorială.'
+                    : hasPublicTerritorialOrganizations
+                      ? 'Consultă organizațiile teritoriale publicate pentru județul tău; formularul nu atribuie automat o organizație.'
+                      : 'Registrul public nu afișează filiale active, iar formularul nu atribuie automat un responsabil sau o organizație teritorială.'}
               </p>
             </div>
 

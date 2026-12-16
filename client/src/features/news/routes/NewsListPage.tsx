@@ -36,6 +36,7 @@ export function NewsListPage() {
       <article className="pcs-feature" id="ghid-aderare">
         <div className="hero-kicker">Ghid PCS · 13 decembrie 2026</div>
         <h2>O întrebare, o propunere sau o cerere de aderare?</h2>
+        <p className="news-card__author">Autor instituțional: PCS</p>
         <p>Poți solicita o audiență sau informații despre localitatea ta fără să deschizi un cont.
           Pentru o propunere, indică locul, problema observată și ce schimbare ar fi utilă.</p>
         <p>Dacă dorești să devii membru, formularul de aderare înregistrează cererea, iar confirmarea prin e-mail atestă primirea ei.
@@ -49,10 +50,11 @@ export function NewsListPage() {
       </article>
 
       {!loading && !error && pcsItemsCount === 0 ? (
-        <p className="news-hub__state" role="status">
-          Nu sunt publicate poziții PCS, activități locale sau comunicate oficiale. Materialul propriu afișat este ghidul de aderare de mai sus.
-          {items.length > 0 ? ' Articolele de mai jos provin din surse externe și sunt prezentate cu atribuirea sursei.' : ''}
-        </p>
+        <div className="news-hub__state" role="status">
+          <p>Nu sunt publicate poziții PCS, activități locale sau comunicate oficiale. Materialul propriu afișat este ghidul de aderare de mai sus.
+            {items.length > 0 ? ' Articolele de mai jos provin din surse externe și sunt prezentate cu atribuirea sursei.' : ''}</p>
+          <Link className="btn" to="/mobilizare#propunere">Propune un subiect sau o activitate</Link>
+        </div>
       ) : null}
 
       {!loading && !error && published.length > 1 && (

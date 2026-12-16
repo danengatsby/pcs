@@ -51,6 +51,24 @@ export function MembershipPage() {
           Mergi la formular
         </a>
 
+        <section className="membership-quick-summary" aria-labelledby="membership-quick-summary-title">
+          <h2 id="membership-quick-summary-title">Înainte să începi</h2>
+          <ul>
+            <li>Aproximativ 3 minute și 2 pași. Telefonul, competențele și motivația sunt opționale.</li>
+            <li>{organizationsLoading
+              ? 'Verificăm registrul organizațional public.'
+              : organizationsError
+                ? 'Registrul organizațional nu a putut fi verificat; cere Secretariatului să confirme cine preia cererea.'
+                : hasPublicTerritorialOrganizations
+                  ? <>Consultă <Link className="text-link" to="/contact#filiale">organizațiile teritoriale publicate</Link> pentru județul tău.</>
+                  : 'Nu sunt publicate filiale active; cere Secretariatului să confirme cine preia cererea.'}</li>
+            <li>Cuantumul și periodicitatea cotizației nu sunt confirmate în copia statutului disponibilă.</li>
+          </ul>
+          <a className="text-link" href={`mailto:${publicContactEmail}?subject=${encodeURIComponent('Întrebări înainte de cererea de aderare')}`}>
+            Întreabă Secretariatul înainte să trimiți cererea
+          </a>
+        </section>
+
         <div className="membership-document-note" role="note">
           <strong>Statutul public este o copie pentru consultare.</strong>
           <p>
@@ -62,56 +80,53 @@ export function MembershipPage() {
           </a>
         </div>
 
-        <h2>Ce se întâmplă după trimitere?</h2>
-        <ol>
-          <li>Primești confirmarea prin e-mail. Până la aprobare, contul are statut de susținător.</li>
-          <li>Formularul nu atribuie automat o filială sau un responsabil. Copia statutului publicată pentru consultare prevede trimiterea cererii la organizația teritorială de la domiciliu.</li>
-          <li>{hasPublicTerritorialOrganizations
-            ? 'Termenul de 30 de zile este prevăzut în copia statutului pentru consultare.'
-            : 'Registrul public nu afișează filiale active. Secretariatul trebuie să confirme cine preia cererea și dacă termenul de 30 de zile din copia statutului se aplică în acest caz.'}
-            {' '}Poți urmări stadiul în <Link className="text-link" to="/profil">profilul tău</Link> și poți cere îndrumare la{' '}
-            <a className="text-link" href={`mailto:${publicContactEmail}?subject=${encodeURIComponent('Organizația care preia cererile de aderare')}`}>Secretariatul PCS</a>.</li>
-        </ol>
+        <details className="membership-details">
+          <summary>Ce se întâmplă după trimitere?</summary>
+          <ol>
+            <li>Primești confirmarea prin e-mail. Până la aprobare, contul are statut de susținător.</li>
+            <li>Formularul nu atribuie automat o filială sau un responsabil. Copia statutului publicată pentru consultare prevede trimiterea cererii la organizația teritorială de la domiciliu.</li>
+            <li>{organizationsLoading
+              ? 'Se verifică registrul organizațional public.'
+              : organizationsError
+                ? 'Registrul organizațional nu a putut fi verificat. Secretariatul trebuie să confirme cine preia cererea și dacă termenul din copia statutului se aplică.'
+                : hasPublicTerritorialOrganizations
+                  ? 'Termenul de 30 de zile este prevăzut în copia statutului pentru consultare.'
+                  : 'Registrul public nu afișează filiale active. Secretariatul trebuie să confirme cine preia cererea și dacă termenul de 30 de zile din copia statutului se aplică în acest caz.'}
+              {' '}Poți urmări stadiul în <Link className="text-link" to="/profil">profilul tău</Link> și poți cere îndrumare la{' '}
+              <a className="text-link" href={`mailto:${publicContactEmail}?subject=${encodeURIComponent('Organizația care preia cererile de aderare')}`}>Secretariatul PCS</a>.</li>
+          </ol>
+          {!organizationsLoading && organizationsError ? <p role="status">Registrul organizațional nu a putut fi verificat momentan.</p> : null}
+        </details>
 
-        {organizationsLoading ? <p role="status">Se verifică registrul organizațional public…</p> : null}
-        {!organizationsLoading && organizationsError ? (
-          <div className="membership-routing-note" role="status">
-            <strong>Registrul organizațional nu a putut fi verificat.</strong>
-            <p>Confirmă cu Secretariatul organizația care preia cererile din județul tău.</p>
-            <a href={`mailto:${publicContactEmail}?subject=${encodeURIComponent('Organizația care preia cererile de aderare')}`}>
-              Scrie Secretariatului: {publicContactEmail}
-            </a>
-          </div>
-        ) : null}
-        {!organizationsLoading && !organizationsError && !hasPublicTerritorialOrganizations ? (
-          <div className="membership-routing-note" role="status">
-            <strong>Registrul public nu afișează organizații teritoriale active.</strong>
-            <p>Statutul prevede verificarea cererii la nivel teritorial. Confirmă cu Secretariatul cine o preia în județul tău.</p>
-            <a href={`mailto:${publicContactEmail}?subject=${encodeURIComponent('Organizația care preia cererile de aderare')}`}>
-              Scrie Secretariatului: {publicContactEmail}
-            </a>
-          </div>
-        ) : null}
-
-        <section className="membership-facts" aria-labelledby="membership-facts-title">
-          <h2 id="membership-facts-title">Condiții, drepturi și responsabilități</h2>
-          <p>Rezumatul de mai jos descrie copia statutului disponibilă pentru consultare; datele de adoptare și înregistrare nu sunt confirmate.</p>
-          <ul>
-            <li>Statutul prevede cetățenia română, dreptul de vot, aderarea la valorile și programul PCS și lipsa calității de membru al altui partid. Sunt prevăzute și incompatibilități legale.</li>
-            <li>Copia statutului folosește formulări diferite despre cotizație: lunară la obligațiile membrilor și anuală la sursele de finanțare. Suma și periodicitatea aplicabile nu sunt confirmate; întreabă Secretariatul înainte de a trimite cererea.</li>
-          </ul>
-          <p>Aderarea este voluntară. <Link className="text-link" to="/documente/legea-14#cap2">Legea partidelor politice, capitolul despre membri →</Link></p>
-          <details>
-            <summary>Vezi pe scurt drepturile și obligațiile membrilor</summary>
-            <p>Drepturile prevăzute includ participarea la activități, alegerea și ocuparea funcțiilor interne, susținerea unei candidaturi, consultarea rapoartelor financiare, formularea de petiții, retragerea prin cerere scrisă fără justificare și dreptul la apărare în proceduri disciplinare.</p>
-            <p>Obligațiile prevăzute includ respectarea Statutului, programului și hotărârilor, plata cotizației stabilite, participarea la activitatea organizației, respectarea deciziilor votate și evitarea acțiunilor care prejudiciază partidul sau a calității simultane de membru al altui partid.</p>
-          </details>
-          <p><Link className="text-link" to="/documente/statut#cap3">Citește articolele 6–8 din Statut →</Link></p>
-        </section>
+        <details className="membership-details">
+          <summary>Condiții, drepturi și responsabilități</summary>
+          <section className="membership-facts" aria-labelledby="membership-facts-title">
+            <h2 id="membership-facts-title">Rezumat din statutul pentru consultare</h2>
+            <p>Datele de adoptare și înregistrare nu sunt confirmate în copia disponibilă.</p>
+            <ul>
+              <li>Statutul prevede cetățenia română, dreptul de vot, aderarea la valorile și programul PCS și lipsa calității de membru al altui partid. Sunt prevăzute și incompatibilități legale.</li>
+              <li>Copia statutului folosește formulări diferite despre cotizație: lunară la obligațiile membrilor și anuală la sursele de finanțare. Suma și periodicitatea aplicabile nu sunt confirmate; întreabă Secretariatul înainte de a trimite cererea.</li>
+            </ul>
+            <p>Aderarea este voluntară. <Link className="text-link" to="/documente/legea-14#cap2">Legea partidelor politice, capitolul despre membri →</Link></p>
+            <details>
+              <summary>Vezi pe scurt drepturile și obligațiile membrilor</summary>
+              <p>Drepturile prevăzute includ participarea la activități, alegerea și ocuparea funcțiilor interne, susținerea unei candidaturi, consultarea rapoartelor financiare, formularea de petiții, retragerea prin cerere scrisă fără justificare și dreptul la apărare în proceduri disciplinare.</p>
+              <p>Obligațiile prevăzute includ respectarea Statutului, programului și hotărârilor, plata cotizației stabilite, participarea la activitatea organizației, respectarea deciziilor votate și evitarea acțiunilor care prejudiciază partidul sau a calității simultane de membru al altui partid.</p>
+            </details>
+            <p><Link className="text-link" to="/documente/statut#cap3">Citește articolele 6–8 din Statut →</Link></p>
+          </section>
+        </details>
 
         <p><Link className="text-link" to="/contact">Ai o întrebare? Contactează PCS</Link></p>
       </div>
-      <JoinRequestForm countiesLoading={loading} countiesError={error} counties={counties} />
+      <JoinRequestForm
+        countiesLoading={loading}
+        countiesError={error}
+        counties={counties}
+        organizationsLoading={organizationsLoading}
+        organizationsError={organizationsError}
+        hasPublicTerritorialOrganizations={hasPublicTerritorialOrganizations}
+      />
     </section>
   )
 }
@@ -135,6 +150,7 @@ function ContactDetails() {
   const branches = organizations.filter((org) => org.level !== 'national' && (
     !county || org.county === county || org.territories.some((label) => label === county || label.endsWith(`, ${county}`))
   ))
+  const hasPublishedBranches = organizations.some((org) => org.level !== 'national')
   const generalEmail = nationalOrganization?.officialEmail || publicContactEmail
   const branchEmail = `mailto:${generalEmail}?subject=${encodeURIComponent('Informații despre organizația teritorială' + (county ? ' – ' + county : ''))}`
   const generalPhone = nationalOrganization?.phone?.trim() || publicContactPhone
@@ -176,15 +192,6 @@ function ContactDetails() {
           <p>Sunt afișate exclusiv organizațiile active și datele aprobate editorial în registrul PCS.</p>
         </div>
 
-        {counties.length > 0 && (
-          <label className="field pcs-county">
-            <span>Județ sau municipiul București</span>
-            <select value={county} onChange={(event) => setCounty(event.target.value)}>
-              <option value="">Toate județele</option>
-              {counties.map((name) => <option key={name}>{name}</option>)}
-            </select>
-          </label>
-        )}
         {organizationsLoading ? <p className="contact-registry-state">Se încarcă registrul teritorial…</p> : null}
         {organizationsError ? (
           <div className="contact-registry-state contact-registry-state--empty" role="alert">
@@ -212,6 +219,16 @@ function ContactDetails() {
             </div>
           </div>
         ) : null}
+
+        {!organizationsLoading && !organizationsError && hasPublishedBranches && counties.length > 0 && (
+          <label className="field pcs-county">
+            <span>Filtrează organizațiile după județ sau municipiul București</span>
+            <select value={county} onChange={(event) => setCounty(event.target.value)}>
+              <option value="">Toate județele</option>
+              {counties.map((name) => <option key={name}>{name}</option>)}
+            </select>
+          </label>
+        )}
 
         {branches.length > 0 ? (
           <div className="contact-branches">

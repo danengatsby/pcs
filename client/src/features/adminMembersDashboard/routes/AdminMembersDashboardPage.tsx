@@ -397,7 +397,7 @@ function MembersRegistry({ dataset, autoSelect, onDatasetChange }: {
       ) : null}
       {dataset === 'demo' ? (
         <div className="alert" role="status">
-          <strong>Membri fictivi — demonstrație.</strong> Poți căuta și consulta aceste exemple. Ele nu intră în statisticile membrilor reali și nu pot primi decizii sau comunicări.
+          <strong>Membri fictivi — demonstrație.</strong> Aceste exemple sunt citite din baza demo separată, nu apar în registrul sau statisticile publice și nu pot primi decizii ori comunicări. Le poți căuta și consulta aici.
         </div>
       ) : null}
       {error ? <div className="alert error">{error}</div> : null}

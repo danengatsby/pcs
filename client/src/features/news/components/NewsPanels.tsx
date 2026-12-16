@@ -8,6 +8,13 @@ type NewsPanelsProps = {
   section?: NewsEditorialSectionKey
 }
 
+const ownershipLabels: Record<NewsEditorialSectionKey, string> = {
+  positions: 'Poziție PCS',
+  local: 'Activitate locală',
+  releases: 'Comunicat PCS',
+  press: 'Din presă',
+}
+
 export function NewsPanels({ items, section }: NewsPanelsProps) {
   return (
     <div className="grid-2">
@@ -15,7 +22,7 @@ export function NewsPanels({ items, section }: NewsPanelsProps) {
         <article key={item.id} className={`card news-card${section ? ` news-card--${section}` : ''}`}>
           {section ? (
             <span className="news-card__ownership">
-              {section === 'press' ? 'Sursă externă' : 'Publicat de PCS'}
+              {ownershipLabels[section]}
             </span>
           ) : null}
           <div className="news-card__meta">
@@ -24,6 +31,7 @@ export function NewsPanels({ items, section }: NewsPanelsProps) {
               <time dateTime={item.publishedAt}>{formatNewsDate(item.publishedAt)}</time>
             ) : null}
           </div>
+          {section && section !== 'press' ? <p className="news-card__author">Autor instituțional: PCS</p> : null}
           <h2>
             <Link className="text-link" to={`/news/${encodeURIComponent(item.id)}`}>
               {item.title}

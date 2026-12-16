@@ -1,16 +1,32 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 type Chapter = { hash: string; label: string }
 
 // Only the bundled, same-origin HTML documents are used in this reader.
 export function DocumentReader({ src, title }: { src: string; title: string }) {
+  const root = useRef<HTMLDivElement>(null)
   const frame = useRef<HTMLIFrameElement>(null)
   const contents = useRef<HTMLDetailsElement>(null)
   const [page, setPage] = useState<Document | null>(null)
   const [chapters, setChapters] = useState<Chapter[]>([])
+  const [showBackToContents, setShowBackToContents] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
+
+  useEffect(() => {
+    function updateBackToContentsVisibility() {
+      const top = root.current?.getBoundingClientRect().top
+      setShowBackToContents(typeof top === 'number' && top < -240)
+    }
+    updateBackToContentsVisibility()
+    window.addEventListener('scroll', updateBackToContentsVisibility, { passive: true })
+    window.addEventListener('resize', updateBackToContentsVisibility)
+    return () => {
+      window.removeEventListener('scroll', updateBackToContentsVisibility)
+      window.removeEventListener('resize', updateBackToContentsVisibility)
+    }
+  }, [chapters.length])
 
   function load() {
     const doc = frame.current?.contentDocument
@@ -70,7 +86,7 @@ export function DocumentReader({ src, title }: { src: string; title: string }) {
   }, [page, location.hash, location.key])
 
   return (
-    <div className="document-reader">
+    <div ref={root} className="document-reader">
       {chapters.length > 0 && (
         <details ref={contents} className="document-reader__contents">
           <summary>Cuprins pe capitole</summary>
@@ -84,6 +100,19 @@ export function DocumentReader({ src, title }: { src: string; title: string }) {
         </details>
       )}
       <iframe ref={frame} title={title} src={src} onLoad={load} />
+      {chapters.length > 0 && showBackToContents ? (
+        <button
+          className="document-reader__back-to-contents"
+          type="button"
+          onClick={() => {
+            if (contents.current) contents.current.open = true
+            contents.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            contents.current?.querySelector('summary')?.focus({ preventScroll: true })
+          }}
+        >
+          Înapoi la cuprins
+        </button>
+      ) : null}
     </div>
   )
 }

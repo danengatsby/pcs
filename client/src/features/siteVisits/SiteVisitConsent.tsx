@@ -10,6 +10,8 @@ import {
 } from '@lib/siteVisitAnalytics'
 import './siteVisitConsent.css'
 
+export const openSiteVisitPreferencesEvent = 'pcs:open-site-visit-preferences'
+
 export function SiteVisitConsent({ children }: { children: ReactNode }) {
   const location = useLocation()
   const isAdmin = useMatch('/admin/*')
@@ -23,6 +25,14 @@ export function SiteVisitConsent({ children }: { children: ReactNode }) {
     if (consent !== 'accepted' || !isPublicAnalyticsPage(location.pathname)) return
     void collectSitePageVisit(location.pathname).catch(() => undefined)
   }, [consent, location.pathname])
+
+  useEffect(() => {
+    function openPreferences() {
+      setSettingsOpen(true)
+    }
+    window.addEventListener(openSiteVisitPreferencesEvent, openPreferences)
+    return () => window.removeEventListener(openSiteVisitPreferencesEvent, openPreferences)
+  }, [])
 
   async function choose(next: 'accepted' | 'refused') {
     setError('')
@@ -39,11 +49,7 @@ export function SiteVisitConsent({ children }: { children: ReactNode }) {
     setSettingsOpen(revocationFailed)
   }
 
-  const settings = !showSettings ? (
-    <button className="site-visit-consent__settings" type="button" onClick={() => setSettingsOpen(true)}>
-      Preferințe statistici
-    </button>
-  ) : (
+  const settings = showSettings ? (
     <aside className="site-visit-consent" aria-labelledby="site-visit-consent-title">
       <div className="site-visit-consent__copy">
         <h2 id="site-visit-consent-title">Statistici opționale</h2>
@@ -60,8 +66,8 @@ export function SiteVisitConsent({ children }: { children: ReactNode }) {
           </p>
           <p>
             Termenul se aplică registrului activ. Copiile de siguranță au o politică separată.
-            Nu folosim un serviciu extern de geolocalizare. Poți retrage acordul din „Preferințe statistici”
-            la finalul paginii. Refuzul nu afectează navigarea sau trimiterea cererii de aderare.
+            Nu folosim un serviciu extern de geolocalizare. Poți retrage acordul din linkul „Preferințe statistici”
+            din subsolul paginii. Refuzul nu afectează navigarea sau trimiterea cererii de aderare.
           </p>
           <Link to="/documente/regulament-gdpr">Protecția datelor</Link>
         </details>
@@ -74,7 +80,7 @@ export function SiteVisitConsent({ children }: { children: ReactNode }) {
         </button>
       </div>
     </aside>
-  )
+  ) : null
 
   return (
     <>
