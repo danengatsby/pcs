@@ -18,7 +18,9 @@ export class GaugeMetric {
   }
 
   set(labels: MetricLabels, value: number): void {
-    if (!Number.isFinite(value)) return;
+    if (!Number.isFinite(value)) {
+      return;
+    }
     const normalizedLabels = normalizeLabels(labels);
     this.#samples.set(buildLabelsKey(normalizedLabels), { labels: normalizedLabels, value });
   }
