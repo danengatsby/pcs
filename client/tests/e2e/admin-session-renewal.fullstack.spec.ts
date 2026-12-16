@@ -11,7 +11,7 @@ test('expired access tokens refresh once across both clients; an expired MFA ses
     await signupUser(request, { fullName: 'Titular Reînnoire Sesiune', email, password });
     await setUserRole(email, 'PRESEDINTE');
     const mfaCode = await prepareAdminMfa(email);
-    await page.goto('/auth/signin');
+    await page.goto('/auth/signin?acces=admin');
     await page.getByLabel('Utilizator').fill(email);
     await page.getByLabel('Parolă', { exact: true }).fill(password);
     await page.getByRole('button', { name: 'Autentificare ca admin' }).click();
@@ -52,7 +52,7 @@ test('expired access tokens refresh once across both clients; an expired MFA ses
     // Expiration of the absolute MFA session still requires a fresh login.
     await query("UPDATE admin_auth_sessions SET expires_at=NOW()-INTERVAL '1 second' WHERE user_id=(SELECT id FROM users WHERE email=$1)", [email]);
     await page.getByRole('button', { name: 'Actualizează sarcinile' }).click();
-    await expect(page).toHaveURL(/\/auth\/signin$/);
+    await expect(page).toHaveURL(/\/auth\/signin\?acces=admin$/);
     await expect(page.getByLabel('Parolă', { exact: true })).toBeVisible();
     expect(refreshRequests).toBe(2);
   } finally {

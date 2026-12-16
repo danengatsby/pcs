@@ -5,10 +5,10 @@ import { buildTestEmail, deleteUserByEmail } from "./helpers/testDb";
 
 test("anonymous users are redirected to signin when opening admin routes", async ({ page }) => {
   await page.goto("/admin/volunteers");
-  await expect(page).toHaveURL(/\/auth\/signin$/);
+  await expect(page).toHaveURL(/\/auth\/signin\?acces=admin$/);
 
   await page.goto("/admin/members");
-  await expect(page).toHaveURL(/\/auth\/signin$/);
+  await expect(page).toHaveURL(/\/auth\/signin\?acces=admin$/);
 });
 
 test("non-admin users are redirected to home when opening the volunteers admin route", async ({ page, request }) => {

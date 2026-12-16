@@ -24,6 +24,6 @@ export async function fillVolunteerSignupForm(
   await page.getByRole("button", { name: "Continuă" }).click();
   await page.getByLabel("Parolă pentru cont").fill(input.password);
   await page.getByLabel("Competențe (opțional)").fill(input.skills);
-  await page.getByLabel("De ce vrei să te implici?").fill(input.motivation);
+  await page.getByLabel("Motivație (opțional)").fill(input.motivation);
   await page.getByRole("checkbox").check();
 }

@@ -26,8 +26,8 @@ test('signin exposes direct access through a personal link, keeps it private and
     const visitor = await browser.newContext();
     try {
       const publicPage = await visitor.newPage();
-      await publicPage.goto(new URL('/auth/signin', page.url()).toString());
-      await expect(publicPage.getByRole('button', { name: 'Intră direct ca administrator', exact: true })).toBeVisible();
+      await publicPage.goto(new URL('/auth/signin?acces=admin', page.url()).toString());
+      await expect(publicPage.getByRole('button', { name: 'Intră direct ca administrator', exact: true })).toHaveCount(0);
       await expect(publicPage.getByLabel('Link personal de acces')).toHaveCount(0);
       expect(await publicPage.content()).not.toContain(token);
       expect((await visitor.request.get(new URL('/api/admin/access', page.url()).toString())).status()).toBe(401);
@@ -56,7 +56,7 @@ test('signin exposes direct access through a personal link, keeps it private and
       await expect(page.getByRole('heading', { name: 'Administrare', exact: true })).toBeVisible();
       await signOutThroughUi(page);
       await Promise.all(tabs.map(async tab => {
-        await expect(tab).toHaveURL(/\/auth\/signin$/);
+        await expect(tab).toHaveURL(/\/auth\/signin\?acces=admin$/);
         await expect(tab.getByLabel('Parolă', { exact: true })).toBeVisible();
       }));
     } finally { await Promise.all(tabs.map(tab => tab.close())); }
@@ -64,7 +64,7 @@ test('signin exposes direct access through a personal link, keeps it private and
     await page.goto('/auth/direct' + link.hash);
     await expect(page.getByRole('alert')).toContainText('Linkul de acces direct a expirat');
     await page.goto('/admin');
-    await expect(page).toHaveURL(/\/auth\/signin$/);
+    await expect(page).toHaveURL(/\/auth\/signin\?acces=admin$/);
   } finally {
     await query("DELETE FROM admin_audit_log WHERE target_type='user' AND target_id=(SELECT id::text FROM users WHERE email=$1)", [email]);
     await deleteUserByEmail(email);

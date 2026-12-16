@@ -1,8 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { signupUser } from "./helpers/auth";
-import { buildTestEmail, closeTestDb, deleteUserByEmail, query } from "./helpers/testDb";
-
-test.afterAll(closeTestDb);
+import { buildTestEmail, deleteUserByEmail, query } from "./helpers/testDb";
 
 test("Blogul este public, dar numai conturile personale publică și își pot retrage textele", async ({ page, request, browser, baseURL }) => {
   const author = { email: buildTestEmail("blog"), password: "ParolaFoarteBuna#2026", fullName: "Autor Privat" };
