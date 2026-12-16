@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiPost } from '@lib/http'
+import { newsQueryKeys } from '../queryKeys'
 
 type RefreshResult = {
   checkedAt: string
@@ -31,9 +32,12 @@ export function RefreshNewsButton() {
         throw new Error('Actualizarea nu a reușit. Încearcă din nou.')
       }
       try {
-        await cache.invalidateQueries({ queryKey: ['admin', 'news'] }, { throwOnError: true })
+        await Promise.all([
+          cache.invalidateQueries({ queryKey: ['admin', 'news'] }, { throwOnError: true }),
+          cache.invalidateQueries({ queryKey: newsQueryKeys.all }, { throwOnError: true }),
+        ])
       } catch {
-        throw new Error('Verificarea s-a încheiat, dar lista de ciorne nu s-a reîncărcat. Încearcă din nou.')
+        throw new Error('Verificarea s-a încheiat, dar lista de știri nu s-a reîncărcat. Încearcă din nou.')
       }
       return describeCheck(result.data)
     },

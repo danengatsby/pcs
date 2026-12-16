@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useNews } from '../hooks/useNews'
 import { NewsPanels } from '../components/NewsPanels'
+import { RefreshNewsButton } from '../components/RefreshNewsButton'
 import { groupNewsByEditorialSection, newsEditorialSections } from '../editorialSections'
 
 export function NewsListPage() {
@@ -19,6 +20,7 @@ export function NewsListPage() {
           <p className="lead">
             Ghidurile PCS și informațiile din presă sunt prezentate separat.
           </p>
+          <RefreshNewsButton />
         </div>
         {!loading && !error ? (
           <aside className="news-hub__summary" aria-label="Rezumat editorial">
